@@ -2,3 +2,10 @@ node_modules/
 output/
 .env
 *.log
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.env
+runs/
