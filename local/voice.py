@@ -45,10 +45,12 @@ def synthesize(sentences, voice_sample, device):
     return audio, sr, segments
 
 
-def align(audio_path, segments, device):
+def align(audio, sr, segments, device):
     import whisperx
 
-    audio = whisperx.load_audio(audio_path)
+    # whisperx.load_audio passe par ffmpeg (souvent absent sous Windows) : on lui donne
+    # directement l'audio déjà en mémoire, en mono 16 kHz comme il l'attend.
+    audio = torchaudio.functional.resample(audio.mean(dim=0), sr, 16000).numpy().astype("float32")
     model, metadata = whisperx.load_align_model(language_code="fr", device=device)
     result = whisperx.align(segments, model, metadata, audio, device, return_char_alignments=False)
     out = []
@@ -82,7 +84,7 @@ def main():
     audio, sr, segments = synthesize(sentences, args.voice or None, device)
     torchaudio.save(args.out, audio, sr)
     print("  alignement des mots (WhisperX)…", flush=True)
-    chunks = align(args.out, segments, device)
+    chunks = align(audio, sr, segments, device)
     with open(args.json, "w", encoding="utf-8") as f:
         json.dump({"chunks": chunks}, f, ensure_ascii=False, indent=1)
 

@@ -2,3 +2,5 @@
 # Voir la section « Tout en local » du README.
 chatterbox-tts
 whisperx
+# ctranslate2 (importé par whisperx) utilise encore pkg_resources, retiré des setuptools récents
+setuptools<80
