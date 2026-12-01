@@ -1,0 +1,4 @@
+# Voix off locale (étape 3) : à installer dans un environnement Python 3.11 avec PyTorch CUDA.
+# Voir la section « Tout en local » du README.
+chatterbox-tts
+whisperx
