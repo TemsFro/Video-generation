@@ -1,6 +1,25 @@
 import { existsSync } from "node:fs";
-import { copyFile, readdir } from "node:fs/promises";
+import { copyFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { local } from "../config.js";
+import { freeMemory, runWorkflow } from "./comfyui.js";
+
+/**
+ * Musique générée en local par ACE-Step, via ComfyUI (support natif).
+ * ACE-Step comprend mieux des étiquettes en anglais : on ajoute un socle instrumental à l'ambiance proposée.
+ */
+export async function generateMusic(mood: string, seconds: number, dir: string): Promise<string> {
+  const tags = `${mood}, instrumental, cinematic background music for a storytelling video, no vocals`;
+  const { data, filename } = await runWorkflow(local.comfyMusicWorkflow, {
+    TAGS: tags,
+    SECONDS: Math.min(240, Math.ceil(seconds)), // au-delà, Remotion boucle la musique
+    SEED: Math.floor(Math.random() * 2 ** 31),
+  });
+  await freeMemory();
+  const target = `music${path.extname(filename) || ".flac"}`;
+  await writeFile(path.join(dir, target), data);
+  return target;
+}
 
 /**
  * Musique de fond : prend un fichier libre de droits dans assets/music/.
