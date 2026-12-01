@@ -36,7 +36,11 @@ export function storyRequest(opts: { topic?: string; seconds: number }): string 
 }
 
 /** Schéma JSON du plan, pour les fournisseurs qui acceptent une sortie structurée (Claude Code, Ollama). */
-export const storyJsonSchema = () => z.toJSONSchema(StoryPlan) as Record<string, unknown>;
+export const storyJsonSchema = () => {
+  // Claude Code refuse la clé $schema (draft 2020-12) que zod ajoute : on la retire.
+  const { $schema: _, ...schema } = z.toJSONSchema(StoryPlan) as Record<string, unknown>;
+  return schema;
+};
 
 export type StoryProvider = "claude-api" | "claude-code" | "ollama";
 
