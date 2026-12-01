@@ -2,3 +2,6 @@ node_modules/
 output/
 .env
 *.log
+__pycache__/
+*.pyc
+venv/
