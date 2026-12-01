@@ -1,24 +1,47 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { config } from "./config.js";
+import { config, readProviders } from "./config.js";
 import { StoryPlan, type WordTiming } from "./types.js";
 import { loadDemoStory, writeStory } from "./pipeline/story.js";
 import { generateCharacterSheets, generateShotImages, shotImageName } from "./pipeline/images.js";
 import { estimateTimings, narrationText, synthesizeVoice } from "./pipeline/voice.js";
-import { pickMusic } from "./pipeline/music.js";
+import { generateMusic, pickMusic } from "./pipeline/music.js";
 import { buildTimeline } from "./pipeline/timeline.js";
 import { renderVideo } from "./pipeline/render.js";
 
 const HELP = `Usage : npm run generate -- [options]
 
-  --topic "..."     Sujet de l'histoire (sinon Claude en choisit un)
+  --topic "..."     Sujet de l'histoire (sinon le modèle en choisit un)
   --seconds 90      Durée visée de la voix off (défaut 90, la vidéo de référence fait ~180)
   --demo            Tout en mode démo, sans aucune clé API (histoire d'exemple, images de remplacement, pas de voix)
   --resume <dossier> Reprend un run existant : réutilise plan.json et les fichiers déjà générés
   --no-render       S'arrête avant le rendu vidéo (utile pour relire plan.json)
+
+Le fournisseur de chaque étape se choisit dans .env :
+  STORY_PROVIDER  claude-api | claude-code | ollama | demo
+  IMAGE_PROVIDER  gemini | comfyui | demo
+  VOICE_PROVIDER  elevenlabs | local | demo
+  MUSIC_PROVIDER  library | acestep | none
 `;
+
+/** « auto » = l'API payante si sa clé est là, sinon démo. Vérifie aussi qu'un choix explicite a sa configuration. */
+function resolveProviders(demo: boolean) {
+  if (demo) return { story: "demo", images: "demo", voice: "demo", music: "library" } as const;
+  const providers = readProviders();
+  const need = (ok: boolean, what: string) => {
+    if (!ok) throw new Error(`${what} manquant dans .env`);
+  };
+  const story = providers.story === "auto" ? (config.anthropicKey ? "claude-api" : "demo") : providers.story;
+  if (story === "claude-api") need(!!config.anthropicKey, "ANTHROPIC_API_KEY");
+  const images = providers.images === "auto" ? (config.geminiKey ? "gemini" : "demo") : providers.images;
+  if (images === "gemini") need(!!config.geminiKey, "GEMINI_API_KEY");
+  const voice = providers.voice === "auto" ? (config.elevenKey && config.elevenVoice ? "elevenlabs" : "demo") : providers.voice;
+  if (voice === "elevenlabs") need(!!config.elevenKey && !!config.elevenVoice, "ELEVENLABS_API_KEY ou ELEVENLABS_VOICE_ID");
+  const music = providers.music === "auto" ? "library" : providers.music;
+  return { story, images, voice, music } as const;
+}
 
 const slug = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
@@ -36,13 +59,8 @@ async function main() {
   });
   if (values.help) return console.log(HELP);
 
-  const demo = values.demo;
-  const useClaude = !demo && !!config.anthropicKey;
-  const useImages = !demo && !!config.geminiKey;
-  const useVoice = !demo && !!config.elevenKey && !!config.elevenVoice;
-  console.log(
-    `Étapes : histoire=${useClaude ? "Claude" : "démo"} · images=${useImages ? "Nano Banana" : "démo"} · voix=${useVoice ? "ElevenLabs" : "démo (muette)"}`,
-  );
+  const p = resolveProviders(values.demo);
+  console.log(`Étapes : histoire=${p.story} · images=${p.images} · voix=${p.voice} · musique=${p.music}`);
 
   // 1. Histoire, script et découpage en plans
   let dir: string;
@@ -53,7 +71,8 @@ async function main() {
     console.log(`Reprise de ${dir}`);
   } else {
     console.log("1/5 Histoire et découpage…");
-    plan = useClaude ? await writeStory({ topic: values.topic, seconds: Number(values.seconds) }) : await loadDemoStory();
+    plan =
+      p.story === "demo" ? await loadDemoStory() : await writeStory(p.story, { topic: values.topic, seconds: Number(values.seconds) });
     const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 13);
     dir = path.resolve("output", `${stamp}-${slug(plan.title)}`);
     await mkdir(dir, { recursive: true });
@@ -65,9 +84,9 @@ async function main() {
   // 2. Images (fiches personnages puis un visuel par plan)
   console.log("2/5 Images…");
   let images: (string | null)[] = plan.shots.map(() => null);
-  if (useImages) {
-    await generateCharacterSheets(plan, dir);
-    await generateShotImages(plan, dir);
+  if (p.images !== "demo") {
+    await generateCharacterSheets(p.images, plan, dir);
+    await generateShotImages(p.images, plan, dir);
     images = plan.shots.map((_, i) => shotImageName(i));
   } else {
     images = plan.shots.map((_, i) => (existsSync(path.join(dir, shotImageName(i))) ? shotImageName(i) : null));
@@ -79,12 +98,14 @@ async function main() {
   const wordsFile = path.join(dir, "words.json");
   let words: WordTiming[];
   let voice: string | null = null;
-  if (existsSync(wordsFile) && existsSync(path.join(dir, "voice.mp3"))) {
+  const existingVoice = ["voice.mp3", "voice.wav"].find((f) => existsSync(path.join(dir, f)));
+  if (existsSync(wordsFile) && existingVoice) {
     words = JSON.parse(await readFile(wordsFile, "utf8"));
-    voice = "voice.mp3";
-  } else if (useVoice) {
-    words = await synthesizeVoice(text, dir);
-    voice = "voice.mp3";
+    voice = existingVoice;
+  } else if (p.voice !== "demo") {
+    const result = await synthesizeVoice(p.voice, text, dir);
+    words = result.words;
+    voice = result.file;
     await writeFile(wordsFile, JSON.stringify(words, null, 1));
   } else {
     words = estimateTimings(text);
@@ -92,8 +113,18 @@ async function main() {
 
   // 4. Musique de fond
   console.log("4/5 Musique…");
-  const music = await pickMusic(plan.music_mood, dir);
-  if (!music) console.log("  aucune musique dans assets/music/ : vidéo sans musique de fond");
+  const existingMusic = (await readdir(dir)).find((f) => /^music\.(mp3|wav|m4a|ogg|flac)$/i.test(f));
+  let music: string | null = null;
+  if (p.music === "none") {
+    music = null;
+  } else if (existingMusic) {
+    music = existingMusic;
+  } else if (p.music === "acestep") {
+    music = await generateMusic(plan.music_mood, (words[words.length - 1]?.end ?? 60) + 2, dir);
+  } else {
+    music = await pickMusic(plan.music_mood, dir);
+    if (!music) console.log("  aucune musique dans assets/music/ : vidéo sans musique de fond");
+  }
 
   const props = buildTimeline({ plan, words, images, ...config.video, voice, music });
   await writeFile(path.join(dir, "props.json"), JSON.stringify(props, null, 2));
