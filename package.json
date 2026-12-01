@@ -1,0 +1,34 @@
+{
+  "name": "video-generation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pipeline IA de vidéos verticales « story time » (TikTok / Reels / Shorts) : Claude, ElevenLabs, Nano Banana et Remotion.",
+  "type": "module",
+  "scripts": {
+    "generate": "tsx src/cli.ts",
+    "demo": "tsx src/cli.ts --demo",
+    "studio": "remotion studio remotion/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "@remotion/bundler": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "dotenv": "^18.0.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.548",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

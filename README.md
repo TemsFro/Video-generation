@@ -1,70 +1,79 @@
-# Video-generation
+# Video generation
 
-Pipeline modulaire qui fabrique des vidéos courtes verticales (TikTok, Reels, Shorts) de bout en bout : sujet, script, voix, musique, visuels, sous-titres et rendu 9:16. Chaque étape est un **provider** interchangeable, choisi dans un fichier YAML. Le but est de brancher progressivement des modèles IA (ou Claude) à chaque étape sans toucher à l'orchestrateur.
+Pipeline qui fabrique automatiquement des vidéos verticales **« story time »** (TikTok, Reels, Shorts) : un narrateur raconte une histoire à la première personne, illustrée par des personnages 2D en dessin plat posés dans des décors 3D, avec des sous-titres mot par mot.
 
-Ce dépôt contient pour l'instant le **squelette** : toutes les étapes existent avec une implémentation de démo qui ne demande aucune clé API.
+Le sujet, le script, le découpage en plans, les images et la voix sont générés par IA. Le montage est fait par code avec [Remotion](https://www.remotion.dev/).
 
-## Démarrage rapide
+## Comment ça marche
 
-Prérequis : Python 3.11+ et [FFmpeg](https://ffmpeg.org/) (avec libass et libx264, c'est le cas des builds usuels).
+| Étape | Outil | Ce qui sort |
+|---|---|---|
+| 1. Histoire | Claude | `plan.json` : titre, accroche, personnages, ~1 plan toutes les 3 s (narration, prompt image, mouvement de caméra), légende de publication |
+| 2. Images | Nano Banana (Gemini) | une fiche de référence par personnage, puis une image 9:16 par plan avec les fiches en référence pour garder le même héros |
+| 3. Voix | ElevenLabs | `voice.mp3` + `words.json` (timing de chaque mot) |
+| 4. Musique | fichiers de `assets/music/` | musique de fond mixée sous la voix |
+| 5. Rendu | Remotion | `video.mp4` en 1080×1920, 30 fps : zoom ou panoramique lent sur chaque image, coupe franche au rythme de la voix, sous-titres de 1 à 3 mots |
 
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-videogen run -c config/demo.yaml --run-id demo
-```
+Chaque run écrit tout dans `output/<date>-<titre>/`. Un run peut être repris (`--resume`) : les images et la voix déjà générées ne sont pas refaites.
 
-La vidéo sort dans `runs/demo/video.mp4` (1080x1920, 30 fps, H.264/AAC, environ 18 s), en une dizaine de secondes.
-
-## Les étapes
-
-| # | Étape | Entrée | Sortie | Provider de démo | Pistes pour la suite |
-|---|-------|--------|--------|------------------|----------------------|
-| 1 | `topic` | config | `topic` (titre, angle, points clés) | `static` : liste dans la config | tendances, LLM qui propose des idées par niche |
-| 2 | `script` | topic | segments (texte + prompt visuel) | `template` : accroche, points, appel à l'action | LLM (Claude) |
-| 3 | `voice` | script | `voice.wav` + timing de chaque segment | `mock` : silence à la durée d'une vraie lecture | ElevenLabs, OpenAI TTS, Piper, XTTS |
-| 4 | `audio` | voix | `audio.wav` (voix + musique) | `ffmpeg_mix` : accord synthétique ou fichier | musique IA, banque libre de droits, ducking |
-| 5 | `visuals` | script | une image par segment | `placeholder` : dégradés avec texte | modèles d'image ou de vidéo, stock |
-| 6 | `subtitles` | script + timings | `subtitles.ass` / `.srt` | `script_timing` : blocs de 3 mots | timestamps mot à mot (Whisper), karaoké |
-| 7 | `render` | tout | `video.mp4` 9:16 | `ffmpeg` : zoom lent, sous-titres incrustés | transitions, overlays, Remotion |
-
-## Structure
-
-```
-config/demo.yaml        config de la démo (une section par étape)
-videogen/
-  config.py             schéma de config (pydantic) + chargement YAML
-  context.py            état partagé entre étapes, sauvegardé dans manifest.json
-  registry.py           registre des providers (@register("voice", "mock"))
-  pipeline.py           orchestrateur : ordre des étapes, reprise, relance partielle
-  cli.py                commande `videogen`
-  ffmpeg.py             helpers ffmpeg/ffprobe
-  stages/               une étape par fichier, contrat d'entrée/sortie en tête
-tests/                  tests unitaires + démo de bout en bout
-```
-
-## Orchestration
-
-Chaque exécution a son dossier `runs/<run-id>/` qui contient tous les fichiers intermédiaires et un `manifest.json` mis à jour après chaque étape.
+## Installation
 
 ```bash
-videogen run --run-id demo                      # relancer un run existant reprend là où il s'est arrêté
-videogen run --run-id demo --from voice         # refaire voix -> rendu (ex. après changement de voix)
-videogen run --run-id essai --until script      # s'arrêter après le script pour le relire
-videogen run --set stages.audio.options.music=none   # surcharger la config sans l'éditer
-videogen providers                              # lister les providers disponibles
+npm install
+cp .env.example .env   # puis remplis les clés
 ```
 
-## Ajouter un provider
+Il faut Node 20 ou plus. Remotion télécharge son propre Chrome au premier rendu. Si le réseau l'en empêche, indique un Chrome déjà installé avec `REMOTION_BROWSER_EXECUTABLE`.
 
-1. Dans le fichier de l'étape (par exemple `videogen/stages/voice.py`), créer une classe qui hérite de `Provider`, la décorer avec `@register("voice", "mon_tts")` et implémenter `run(ctx)` en respectant le contrat décrit en tête du fichier.
-2. La sélectionner dans la config : `stages.voice.provider: mon_tts`, avec ses réglages dans `options`.
-3. Mettre les clés API dans `.env` (voir `.env.example`), jamais dans la config.
+## Utilisation
 
-Le choix des modèles et services (TTS, images, LLM, rendu) n'est pas encore figé : le squelette reste volontairement neutre pour pouvoir brancher ce qui sera retenu.
+```bash
+# Démo sans aucune clé : histoire d'exemple, images de remplacement, pas de voix
+npm run demo
+
+# Vraie vidéo, sujet choisi par Claude
+npm run generate
+
+# Sujet imposé et durée de la voix off (la vidéo de référence fait ~180 s)
+npm run generate -- --topic "une lettre arrivée avec 30 ans de retard" --seconds 120
+
+# Relire le plan avant de payer les images et la voix, puis reprendre
+npm run generate -- --no-render
+npm run generate -- --resume output/<dossier>
+
+# Prévisualiser et ajuster la composition dans le navigateur
+npm run studio
+```
+
+Chaque étape passe en mode démo si sa clé manque, ce qui permet de tester l'histoire avec Claude seul, par exemple.
+
+## Coût indicatif
+
+Pour une vidéo de 90 s (~30 plans) : environ 1 à 1,50 $ (Claude ~0,15 $, ~32 images Nano Banana ~1,20 $, voix ElevenLabs selon l'abonnement). Pour 3 min, compter 2 à 3 $.
+
+## Personnaliser
+
+- **Style visuel** : `VISUAL_STYLE` dans `src/config.ts`.
+- **Règles d'écriture et de découpage** : le prompt système dans `src/pipeline/story.ts`.
+- **Mouvements de caméra** : `MOVES` dans `remotion/KenBurnsShot.tsx`.
+- **Sous-titres** (taille, position, police) : `remotion/Caption.tsx`, et le découpage en morceaux dans `src/pipeline/timeline.ts`.
+- **Voix** : `ELEVENLABS_VOICE_ID` (choisis une voix française jeune et posée) et les `voice_settings` dans `src/pipeline/voice.ts`.
+- **Musique** : dépose des fichiers libres de droits dans `assets/music/`. Un fichier dont le nom contient un mot de l'ambiance choisie par Claude (ex. `piano-sombre.mp3`) est préféré.
 
 ## Tests
 
 ```bash
+npm test
+npm run typecheck
+```
+
+## Squelette Python (`videogen/`)
+
+Le dépôt contient aussi le premier squelette en Python + FFmpeg (7 étapes interchangeables, config YAML, démo sans clé). Il n'est pas utilisé par la pipeline TypeScript ci-dessus.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+videogen run -c config/demo.yaml --run-id demo   # vidéo dans runs/demo/video.mp4
 pytest
 ```
