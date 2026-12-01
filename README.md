@@ -112,14 +112,3 @@ Avec les APIs, pour une vidéo de 90 s (~30 plans) : environ 1 à 1,50 $ (Claude
 npm test
 npm run typecheck
 ```
-
-## Squelette Python (`videogen/`)
-
-Le dépôt contient aussi le premier squelette en Python + FFmpeg (7 étapes interchangeables, config YAML, démo sans clé). Il n'est pas utilisé par la pipeline TypeScript ci-dessus.
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-videogen run -c config/demo.yaml --run-id demo   # vidéo dans runs/demo/video.mp4
-pytest
-```
