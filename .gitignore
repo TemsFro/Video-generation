@@ -3,5 +3,9 @@ output/
 .env
 *.log
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 venv/
+.venv/
+.pytest_cache/
+runs/
