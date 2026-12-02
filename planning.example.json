@@ -1,0 +1,33 @@
+[
+ {
+  "format": "blague",
+  "style": "cutout",
+  "brief": ""
+ },
+ {
+  "format": "histoire_vraie",
+  "brief": ""
+ },
+ {
+  "format": "fantastique",
+  "brief": ""
+ },
+ {
+  "format": "anecdote",
+  "brief": ""
+ },
+ {
+  "format": "blague",
+  "style": "cartoon",
+  "brief": "Exemple de consigne : un client essaie de rendre un article à la caisse automatique"
+ },
+ {
+  "format": "histoire_inventee",
+  "brief": ""
+ },
+ {
+  "format": "histoire_vraie",
+  "style": "cutout",
+  "brief": ""
+ }
+]

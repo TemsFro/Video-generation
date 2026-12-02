@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { splitSentences, wordsFromChunks, narrationText, voiceLines } from "../src/pipeline/voice.js";
+import { splitSentences, wordsFromChunks, narrationText, voiceLines, castVoices } from "../src/pipeline/voice.js";
 import { StoryPlan } from "../src/types.js";
 import { fillWorkflow } from "../src/pipeline/comfyui.js";
-import { extractJson, loadDemoStory, storyJsonSchema } from "../src/pipeline/story.js";
+import { extractJson, loadDemoStory, storyJsonSchema, hookProblem } from "../src/pipeline/story.js";
 
 test("splitSentences coupe aux fins de phrase sans perdre ni couper de mot", async () => {
   const text = "Il disait : « Ne prends pas le bus. » Puis rien. Pourquoi moi ? J'ai attendu…";
@@ -80,4 +80,34 @@ test("voiceLines : narration par la voix du héros, répliques par la voix de qu
   assert.equal(lines[0].voice, "woman");
   // « Oups. » sans speaker_id : lue par le héros, et collée à la phrase d'avant (trop courte seule).
   assert.ok(lines.every((l) => l.voice !== "man"));
+  // Deux personnages du même type : deux voix différentes.
+  const two = StoryPlan.parse({ ...plan, characters: [plan.characters[0], { ...plan.characters[1], voice: "woman" }] });
+  assert.deepEqual([...castVoices(two).values()], ["woman", "woman_2"]);
+});
+
+test("formats : lecture souple et requête avec consigne, ingrédients et sujets à éviter", async () => {
+  const { parseFormat, parseStyle, FORMATS, FORMAT_SPECS } = await import("../src/formats.js");
+  const { storyRequest, systemPrompt, needsWeb } = await import("../src/pipeline/story.js");
+  assert.equal(parseFormat("Histoire vraie"), "histoire_vraie");
+  assert.equal(parseFormat("joke"), "blague");
+  assert.equal(parseFormat("nimporte"), null);
+  assert.equal(parseStyle("papier découpé"), "cutout");
+  for (const f of FORMATS) assert.ok(systemPrompt(f).includes(FORMAT_SPECS[f].label));
+  const withBrief = storyRequest({ format: "blague", seconds: 30, brief: "un chat qui répond au téléphone", avoid: ["Le carnet de Mamie"] });
+  assert.ok(withBrief.includes("un chat qui répond au téléphone") && withBrief.includes("Le carnet de Mamie"));
+  const random = storyRequest({ format: "fantastique", seconds: 60 }, () => 0);
+  assert.ok(random.includes("Ingrédients tirés au hasard"));
+  assert.ok(needsWeb({ format: "histoire_vraie", seconds: 60 }));
+  assert.ok(needsWeb({ format: "blague", seconds: 30, brief: "adapte https://exemple.fr/article" }));
+  assert.ok(!needsWeb({ format: "blague", seconds: 30 }));
+});
+
+test("hookProblem : l'accroche doit ouvrir la narration et rester courte", () => {
+  const shots = (n: string) => [{ narration: n }] as never;
+  assert.equal(hookProblem({ hook: "Chaque nuit, un enfant disparaît.", shots: shots("Chaque nuit, un enfant disparaît. Personne ne sait où.") }), null);
+  // Ponctuation, guillemets et casse ne comptent pas.
+  assert.equal(hookProblem({ hook: "« Je veux un remboursement. »", shots: shots("Je veux un remboursement ! Elle avait un défaut.") }), null);
+  assert.ok(hookProblem({ hook: "Chaque nuit, un enfant disparaît.", shots: shots("Il était une fois un village.") }));
+  assert.ok(hookProblem({ hook: "Salut.", shots: shots("Salut. Voici l'histoire.") }));
+  assert.ok(hookProblem({ hook: Array(20).fill("mot").join(" "), shots: shots(Array(25).fill("mot").join(" ")) }));
 });

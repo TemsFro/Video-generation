@@ -3,6 +3,10 @@ import { StoryVideo } from "./StoryVideo";
 import type { VideoProps } from "../src/types";
 
 const defaultProps: VideoProps = {
+  hook: { text: "Chaque nuit, un enfant disparaît.", until: 75 },
+  keywords: [],
+  musicMutes: [],
+  style: "cartoon",
   fps: 30,
   width: 1080,
   height: 1920,
@@ -25,7 +29,7 @@ const defaultProps: VideoProps = {
           emotion: "happy",
           facing: "front",
           prop: "none",
-          look: { age: "child", skin: "#8fe0c8", hair_style: "bowl", hair_color: "#b8642a", top_color: "#f2c230", bottom_color: "#2b2f6b", accessory: "freckles", magic: "glow" },
+          look: { age: "child", skin: "#8fe0c8", hair_style: "bowl", hair_color: "#b8642a", top_color: "#f2c230", bottom_color: "#2b2f6b", accessory: "freckles", magic: "glow", body: "human" },
         },
       ],
       speakerId: null,

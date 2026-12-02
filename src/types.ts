@@ -41,6 +41,10 @@ export const Look = z.object({
   top_color: z.string().describe("Couleur du haut (sweat, pull, veste) en hex"),
   bottom_color: z.string().describe("Couleur du pantalon ou de la jupe en hex"),
   accessory: z.enum(["none", "glasses", "scarf", "backpack", "beard", "mustache", "freckles", "bow", "tie", "apron"]),
+  body: z
+    .enum(["human", "machine"])
+    .describe("human = personnage dessiné ; machine = borne, caisse automatique, robot ou appareil qui parle : un écran avec un visage en pixels (skin = couleur du boîtier, hair_color = couleur des pixels, top_color = couleur de l'écran)")
+    .default("human"),
   magic: z
     .enum(["none", "ghost", "glow", "tiny"])
     .describe("Nature fantastique : ghost = fantôme translucide qui flotte, glow = aura lumineuse, tiny = minuscule (30 cm). Presque toujours none, sauf l'être fantastique de l'histoire")
@@ -70,7 +74,7 @@ export const Location = z.object({
 });
 export type Location = z.infer<typeof Location>;
 
-export const Prop = z.enum(["none", "phone", "letter", "fruit", "flower", "cup", "book", "bag", "umbrella", "flashlight", "gift", "key", "photo"]);
+export const Prop = z.enum(["none", "phone", "letter", "fruit", "flower", "cup", "book", "bag", "umbrella", "flashlight", "gift", "key", "photo", "radio"]);
 export type Prop = z.infer<typeof Prop>;
 
 export const CastMember = z.object({
@@ -95,7 +99,7 @@ export const Insert = z.object({
 });
 export type Insert = z.infer<typeof Insert>;
 
-export const Sfx = z.enum(["none", "whoosh", "pop", "impact", "riser", "ding", "click", "typing", "glitch", "swoosh", "tick", "knock", "thud", "magic"]);
+export const Sfx = z.enum(["none", "whoosh", "pop", "impact", "riser", "ding", "click", "typing", "glitch", "swoosh", "tick", "knock", "thud", "magic", "beep", "scratch"]);
 export type Sfx = z.infer<typeof Sfx>;
 
 /** Effets fantastiques dessinés par-dessus le plan. */
@@ -111,20 +115,28 @@ export const Shot = z.object({
   speaker_id: z
     .string()
     .nullable()
-    .describe("Si la narration de ce plan est une réplique entre guillemets dite à voix haute par un personnage visible, son id (sa bouche bouge) ; sinon null"),
+    .describe("Si la narration de ce plan contient une réplique entre guillemets dite par un personnage, son id (visible ou hors champ : c'est sa voix qui la dit) ; sinon null"),
   insert: Insert.nullable().describe("Rempli seulement pour un gros plan sur un objet ; alors cast est vide"),
   sfx: Sfx.describe("Bruitage au début du plan, seulement s'il a une cause visible (porte, téléphone, révélation…, magic quand la magie se manifeste). La plupart des plans : none"),
   fx: Fx.describe(
     "Effet fantastique visible pendant le plan : sparkles = paillettes magiques, glow = lumière surnaturelle, levitate = les personnages et objets flottent, freeze = le temps est figé (seul le héros bouge), ripple = la réalité ondule, flash = éclair blanc d'une apparition. Seulement quand la magie agit ; sinon none",
   ).default("none"),
+  music: z
+    .enum(["play", "stop"])
+    .describe("stop = la musique se coupe net au début de ce plan (souvent avec sfx scratch), pour un blanc comique ou une révélation ; elle reprend au plan suivant en play. Presque toujours play")
+    .default("play"),
 });
 export type Shot = z.infer<typeof Shot>;
 
+export const Source = z.object({ title: z.string(), url: z.string() });
+
 export const StoryPlan = z.object({
+  format: z.string().describe("Laisse vide, rempli par la pipeline").default(""),
+  style: z.string().describe("Laisse vide, rempli par la pipeline").default(""),
   title: z.string(),
   topic: z.string(),
   magic_rule: z.string().describe("La règle fantastique unique de l'histoire, en une phrase (ce qui est possible, et son prix ou sa limite)").default(""),
-  hook: z.string().describe("La première phrase, celle qui accroche"),
+  hook: z.string().describe("L'accroche : la toute première phrase de la narration, mot pour mot, 4 à 14 mots"),
   twist: z.string().describe("La chute en une phrase : la révélation qui change le sens de toute l'histoire"),
   moral: z.string().describe("La morale en une phrase courte, dite à la fin par le narrateur"),
   characters: z.array(Character),
@@ -132,6 +144,11 @@ export const StoryPlan = z.object({
   shots: z.array(Shot),
   music_mood: z.string().describe("Ambiance musicale en quelques mots, en anglais, ex. 'soft piano, slow tension, hopeful ending'"),
   caption: z.string().describe("Légende de publication avec 3 à 5 hashtags"),
+  keywords: z
+    .array(z.string())
+    .describe("5 à 12 mots-clés de la narration (mots exacts, tels qu'écrits) affichés en jaune dans les sous-titres : chiffres, punchline, mots forts")
+    .default([]),
+  sources: z.array(Source).describe("Pages web consultées pour les faits réels (titre, URL). Vide pour une fiction").default([]),
 });
 export type StoryPlan = z.infer<typeof StoryPlan>;
 
@@ -183,4 +200,12 @@ export type VideoProps = {
   /** Intervalles (frames) où la voix parle : la musique baisse dessous. */
   voiceSpans: [number, number][];
   sfx: SfxCue[];
+  /** Style visuel : cartoon (contours, animation fluide) ou cutout (papier découpé, animation saccadée). */
+  style: "cartoon" | "cutout";
+  /** Mots affichés en jaune dans les sous-titres. */
+  keywords: string[];
+  /** Accroche affichée en grand en haut de l'image dès la première image, jusqu'à la frame `until`. */
+  hook: { text: string; until: number } | null;
+  /** Intervalles (frames) où la musique est coupée net. */
+  musicMutes: [number, number][];
 };

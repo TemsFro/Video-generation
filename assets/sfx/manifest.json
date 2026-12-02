@@ -89,5 +89,19 @@
   "license": "CC0 1.0",
   "credit": "DylanTheFish via Freesound (CC0; credit optional), extrait de « echo chromatic riser » — https://freesound.org/people/DylanTheFish/sounds/464250/",
   "lead": false
+ },
+ "beep": {
+  "file": "sfx/beep.ogg",
+  "duration": 0.11,
+  "license": "CC0 1.0",
+  "credit": "Synthétisé pour ce projet (numpy), CC0 — aucun crédit nécessaire",
+  "lead": false
+ },
+ "scratch": {
+  "file": "sfx/scratch.ogg",
+  "duration": 0.42,
+  "license": "CC0 1.0",
+  "credit": "Synthétisé pour ce projet (numpy), CC0 — aucun crédit nécessaire",
+  "lead": false
  }
 }
