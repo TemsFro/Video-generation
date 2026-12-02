@@ -8,12 +8,39 @@ const defaultProps: VideoProps = {
   height: 1920,
   durationInFrames: 150,
   shots: [
-    { image: null, label: "Aperçu : lance `npm run demo` pour un vrai rendu", camera: "push_in", from: 0, durationInFrames: 150 },
+    {
+      from: 0,
+      durationInFrames: 150,
+      background: null,
+      locationId: "chambre",
+      locationLabel: "bedroom at night",
+      framing: "medium",
+      camera: "push_in",
+      cast: [
+        {
+          id: "eli",
+          name: "Eli",
+          position: "center",
+          action: "wave",
+          emotion: "happy",
+          facing: "front",
+          prop: "none",
+          look: { age: "child", skin: "#8fe0c8", hair_style: "bowl", hair_color: "#b8642a", top_color: "#f2c230", bottom_color: "#2b2f6b", accessory: "freckles", magic: "glow" },
+        },
+      ],
+      speakerId: null,
+      speech: [],
+      insert: null,
+      fx: "sparkles",
+      heroId: "eli",
+    },
   ],
   captions: [{ text: "Aperçu", from: 0, durationInFrames: 150 }],
   voice: null,
   music: null,
-  musicVolume: 0.12,
+  musicVolume: 0.14,
+  voiceSpans: [],
+  sfx: [],
 };
 
 export const RemotionRoot = () => (

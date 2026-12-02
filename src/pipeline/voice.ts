@@ -1,8 +1,9 @@
+import { existsSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { config, local } from "../config.js";
-import type { WordTiming } from "../types.js";
+import type { Emotion, StoryPlan, VoiceType, WordTiming } from "../types.js";
 
 export const narrationText = (narrations: string[]) => narrations.map((n) => n.trim()).join(" ");
 
@@ -27,10 +28,79 @@ export function charsToWords(chars: string[], starts: number[], ends: number[]):
 
 export type VoiceProvider = "elevenlabs" | "local";
 
+/** Une phrase à dire, avec la voix qui la dit et son intensité (exaggeration de Chatterbox). */
+export type VoiceLine = { text: string; voice: VoiceType; exaggeration: number };
+
+/** Intensité de la réplique selon l'émotion du personnage qui parle. */
+const EXAGGERATION: Record<Emotion, number> = {
+  neutral: 0.5, happy: 0.6, sad: 0.45, scared: 0.7, surprised: 0.65, angry: 0.75, crying: 0.6, tired: 0.35, suspicious: 0.5,
+};
+
+/**
+ * Répartit le texte entre les voix : la narration est lue par la voix du héros (premier personnage),
+ * chaque réplique entre guillemets par la voix du personnage qui la dit (speaker_id du plan).
+ * Travaille mot par mot : la concaténation des phrases redonne exactement le texte de la voix off.
+ */
+export function voiceLines(plan: StoryPlan): VoiceLine[] {
+  const hero = plan.characters[0];
+  const heroVoice: VoiceType = hero?.voice ?? "man";
+  const chars = new Map(plan.characters.map((c) => [c.id, c]));
+  type Tok = { tok: string; voice: VoiceType; ex: number };
+  const toks: Tok[] = [];
+  let quote: { voice: VoiceType; ex: number } | null = null;
+  for (const shot of plan.shots) {
+    const speaker = shot.speaker_id ? chars.get(shot.speaker_id) : undefined;
+    const emotion = shot.cast.find((c) => c.id === shot.speaker_id)?.emotion ?? "neutral";
+    for (const tok of shot.narration.trim().split(/\s+/).filter(Boolean)) {
+      if (!quote && /^[«“]/.test(tok)) quote = { voice: speaker?.voice ?? heroVoice, ex: speaker ? EXAGGERATION[emotion] : 0.55 };
+      const cur = quote ?? { voice: heroVoice, ex: 0.5 };
+      toks.push({ tok, voice: cur.voice, ex: cur.ex });
+      if (quote && /[»”][.,!?…]*$/.test(tok)) quote = null;
+    }
+  }
+  // Groupes consécutifs de même voix et même intensité, puis découpage en phrases dans chaque groupe.
+  const lines: VoiceLine[] = [];
+  let i = 0;
+  while (i < toks.length) {
+    let j = i;
+    while (j < toks.length && toks[j].voice === toks[i].voice && toks[j].ex === toks[i].ex) j++;
+    for (const text of splitSentences(toks.slice(i, j).map((t) => t.tok).join(" "))) {
+      lines.push({ text, voice: toks[i].voice, exaggeration: toks[i].ex });
+    }
+    i = j;
+  }
+  // Une phrase trop courte, dite par la même voix que la suivante, lui est collée (Chatterbox bute dessus).
+  const merged: VoiceLine[] = [];
+  for (const l of lines) {
+    const prev = merged[merged.length - 1];
+    const realWords = (t: string) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    if (prev && prev.voice === l.voice && realWords(prev.text) < 3) {
+      prev.text = `${prev.text} ${l.text}`;
+      prev.exaggeration = Math.max(prev.exaggeration, l.exaggeration);
+    } else merged.push({ ...l });
+  }
+  return merged;
+}
+
 /** Génère la voix off et renvoie le nom du fichier audio (dans le dossier du run) et les timings mot par mot. */
-export async function synthesizeVoice(provider: VoiceProvider, text: string, dir: string): Promise<{ file: string; words: WordTiming[] }> {
+export async function synthesizeVoice(
+  provider: VoiceProvider,
+  text: string,
+  dir: string,
+  lines?: VoiceLine[],
+): Promise<{ file: string; words: WordTiming[] }> {
   if (provider === "elevenlabs") return { file: "voice.mp3", words: await synthesizeElevenLabs(text, dir) };
-  return { file: "voice.wav", words: await synthesizeLocal(text, dir) };
+  return { file: "voice.wav", words: await synthesizeLocal(lines ?? splitSentences(text).map((t) => ({ text: t, voice: "man" as VoiceType, exaggeration: 0.5 })), dir) };
+}
+
+/**
+ * Voix de référence d'un type : assets/voices/<type>.wav, sinon LOCAL_VOICE_SAMPLE, sinon la voix par défaut de
+ * Chatterbox (qui a un accent étrange en français : mieux vaut une référence).
+ */
+export function voiceReference(voice: VoiceType): string | null {
+  const own = path.resolve("assets/voices", `${voice}.wav`);
+  if (existsSync(own)) return own;
+  return local.voiceSample ? path.resolve(local.voiceSample) : null;
 }
 
 /** Voix off ElevenLabs + timestamps. Écrit voice.mp3 dans le dossier du run. */
@@ -85,6 +155,30 @@ export function splitSentences(text: string): string[] {
     }
   });
   if (cur.length) out.push(cur.join(" "));
+  return mergeShortSentences(out);
+}
+
+/**
+ * Chatterbox plante ou bafouille sur un texte trop court (« M. », « Non. ») : une phrase de moins de 3 mots
+ * est collée à la suivante (ou à la précédente pour la dernière). Les mots et leur ordre ne changent pas.
+ */
+export function mergeShortSentences(sentences: string[], minWords = 3): string[] {
+  const out: string[] = [];
+  let carry = "";
+  for (const s of sentences) {
+    const text = carry ? `${carry} ${s}` : s;
+    // Seuls les vrais mots comptent : « Papa ? » fait 1 mot, pas 4.
+    if (text.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length < minWords) {
+      carry = text;
+    } else {
+      out.push(text);
+      carry = "";
+    }
+  }
+  if (carry) {
+    if (out.length) out[out.length - 1] = `${out[out.length - 1]} ${carry}`;
+    else out.push(carry);
+  }
   return out;
 }
 
@@ -123,12 +217,17 @@ export function wordsFromChunks(chunks: AlignedChunk[]): WordTiming[] {
 }
 
 /** Voix off locale : Chatterbox Multilingual + alignement WhisperX, via local/voice.py. */
-async function synthesizeLocal(text: string, dir: string): Promise<WordTiming[]> {
+async function synthesizeLocal(lines: VoiceLine[], dir: string): Promise<WordTiming[]> {
   const sentencesFile = path.join(dir, "narration.json");
   const rawFile = path.join(dir, "words-raw.json");
-  await writeFile(sentencesFile, JSON.stringify(splitSentences(text), null, 1));
+  const items = lines.map((l) => ({ text: l.text, voice: voiceReference(l.voice) ?? "", exaggeration: l.exaggeration, type: l.voice }));
+  await writeFile(sentencesFile, JSON.stringify(items, null, 1));
   const args = [path.resolve("local/voice.py"), "--text-file", sentencesFile, "--out", path.join(dir, "voice.wav"), "--json", rawFile];
-  if (local.voiceSample) args.push("--voice", path.resolve(local.voiceSample));
+  // Audio brut et alignement d'un run précédent : on recoupe seulement, sans resynthétiser.
+  if (existsSync(path.join(dir, "voice-raw.wav")) && existsSync(path.join(dir, "words-raw-aligned.json"))) {
+    console.log("  voix brute déjà là : recoupe seulement (supprime voice-raw.wav pour resynthétiser)");
+    args.push("--retighten");
+  }
   await new Promise<void>((resolve, reject) => {
     const child = spawn(local.python, args, { stdio: "inherit", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
     child.on("error", (e) => reject(new Error(`Impossible de lancer ${local.python} (${e.message}). Règle LOCAL_PYTHON vers le Python de ton environnement.`)));

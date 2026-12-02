@@ -1,20 +1,31 @@
 # Video generation
 
-Pipeline qui fabrique automatiquement des vidéos verticales **« story time »** (TikTok, Reels, Shorts) : un narrateur raconte une histoire à la première personne, illustrée par des personnages 2D en dessin plat posés dans des décors 3D, avec des sous-titres mot par mot.
+Pipeline qui fabrique automatiquement des vidéos verticales **« story time » animées** (TikTok, Reels, Shorts) : un narrateur raconte à la première personne un conte fantastique moderne et original (une seule règle magique dans un quotidien très concret), avec une vraie chute et une morale, jouée par des personnages 2D animés (ils marchent, parlent, clignent des yeux, pleurent, montrent du doigt) posés dans des décors. Sous-titres mot par mot, bruitages et musique qui baisse sous la voix.
 
-Le sujet, le script, le découpage en plans, les images et la voix sont générés par IA. Le montage est fait par code avec [Remotion](https://www.remotion.dev/).
+Le sujet, le script, la mise en scène, les décors et la voix sont générés par IA. L'animation et le montage sont faits par code avec [Remotion](https://www.remotion.dev/).
 
 ## Comment ça marche
 
 | Étape | Outil | Ce qui sort |
 |---|---|---|
-| 1. Histoire | Claude (API ou Claude Code), ou Ollama | `plan.json` : titre, accroche, personnages, ~1 plan toutes les 3 s (narration, prompt image, mouvement de caméra), légende de publication |
-| 2. Images | Nano Banana (Gemini), ou FLUX Kontext dans ComfyUI | une fiche de référence par personnage, puis une image 9:16 par plan avec les fiches en référence pour garder le même héros |
+| 1. Histoire | Claude (API ou Claude Code), ou Ollama | `plan.json` : accroche, chute, morale, personnages (apparence paramétrée), lieux, et un plan toutes les 1,5 à 3 s avec cadrage, caméra, et pour chaque personnage sa position, son action, son émotion, son regard et l'objet qu'il tient |
+| 2. Décors | Nano Banana (Gemini), ou FLUX dans ComfyUI, ou décors vectoriels | une image **vide** par lieu (3 à 6 par vidéo), réutilisée par tous les plans qui s'y passent |
 | 3. Voix | ElevenLabs, ou Chatterbox + WhisperX | `voice.mp3`/`voice.wav` + `words.json` (timing de chaque mot) |
-| 4. Musique | fichiers de `assets/music/`, ou ACE-Step dans ComfyUI | musique de fond mixée sous la voix |
-| 5. Rendu | Remotion | `video.mp4` en 1080×1920, 30 fps : zoom ou panoramique lent sur chaque image, coupe franche au rythme de la voix, sous-titres de 1 à 3 mots |
+| 4. Musique | fichiers de `assets/music/`, ACE-Step dans ComfyUI, ou catalogue HeyGen | musique de fond, baissée automatiquement sous la voix |
+| 5. Rendu | Remotion | `video.mp4` en 1080×1920, 30 fps |
 
-Chaque run écrit tout dans `output/<date>-<titre>/`. Un run peut être repris (`--resume`) : les images et la voix déjà générées ne sont pas refaites.
+### Pourquoi ce n'est plus un diaporama
+
+- **Personnages = rigs vectoriels** (`remotion/Character.tsx`) : le même héros dans tous les plans, animé image par image. Marche, respiration, clignements, lip-sync calé sur les mots des répliques, 9 émotions (larmes, sueur, sourcils), gestes (montrer, saluer, mains sur le visage, haussement d'épaules, saut, hochement de tête), objet tenu en main.
+- **Caméra virtuelle** (`remotion/Scene.tsx`) : cadrages large, moyen et gros plan avec flou d'arrière-plan, travellings avant et arrière, panoramiques, secousse, léger effet de profondeur.
+- **Inserts vectoriels** (`remotion/Insert.tsx`) : affiche, téléphone, lettre, mot, journal, panneau, calendrier, photo, écran. Le texte est net et bien orthographié, le portrait est celui du vrai personnage.
+- **Décors vides** : le générateur d'images ne dessine plus les personnages, il ne peut donc plus les déformer. Sans générateur, des décors vectoriels de secours sont choisis d'après la description du lieu (`remotion/Backdrop.tsx`).
+- **Fantastique visible** (`remotion/Fx.tsx`) : paillettes, lumière surnaturelle, lévitation, temps figé (seul le héros bouge), réalité qui ondule, éclair d'apparition ; personnages fantômes, lumineux ou minuscules (`look.magic`).
+- **Une voix par personnage** : la voix du héros lit la narration, chaque réplique entre guillemets est dite par la voix du personnage qui parle, plus ou moins expressive selon son émotion.
+- **Histoires plus variées** : à chaque run, un objet du quotidien, un type de magie et un thème de morale sont tirés au hasard (`src/pipeline/story.ts`), et les clichés (rêve, boucle temporelle, fantôme qui était mort…) sont interdits.
+- **Bruitages** : bibliothèque CC0 dans `assets/sfx/` (tirée du skill sound-effects), placés par le plan quand une cause est visible ; les crédits du run sont écrits dans `credits.txt`.
+
+Chaque run écrit tout dans `output/<date>-<titre>/`. Un run peut être repris (`--resume`) : les décors et la voix déjà générés ne sont pas refaits.
 
 ## Installation
 
@@ -28,7 +39,7 @@ Il faut Node 20 ou plus. Remotion télécharge son propre Chrome au premier rend
 ## Utilisation
 
 ```bash
-# Démo sans aucune clé : histoire d'exemple, images de remplacement, pas de voix
+# Démo sans aucune clé : histoire d'exemple, décors vectoriels, pas de voix
 npm run demo
 
 # Vraie vidéo, sujet choisi par Claude
@@ -37,7 +48,7 @@ npm run generate
 # Sujet imposé et durée de la voix off (la vidéo de référence fait ~180 s)
 npm run generate -- --topic "une lettre arrivée avec 30 ans de retard" --seconds 120
 
-# Relire le plan avant de payer les images et la voix, puis reprendre
+# Relire le plan avant de payer les décors et la voix, puis reprendre
 npm run generate -- --no-render
 npm run generate -- --resume output/<dossier>
 
@@ -63,7 +74,7 @@ MUSIC_PROVIDER=acestep       # ou library
 - **Claude Code** (`claude-code`, recommandé) : la pipeline lance `claude -p` avec le schéma du plan. L'usage compte dans ton abonnement Claude Pro/Max, sans crédits API. Installe [Claude Code](https://code.claude.com/docs) et connecte-toi une fois avec `claude`. La pipeline retire `ANTHROPIC_API_KEY` de l'environnement de Claude Code pour qu'il n'utilise pas l'API facturée.
 - **Ollama** (`ollama`) : installe [Ollama](https://ollama.com), puis `ollama pull qwen3:30b-a3b`. Ce modèle MoE déborde un peu sur la RAM mais reste rapide. Plus léger et entièrement sur le GPU : `OLLAMA_MODEL=qwen3:14b`. La sortie est contrainte par le schéma JSON du plan. L'écriture est correcte mais un cran en dessous de Claude.
 
-### 2. Images : FLUX.1 Kontext [dev] dans ComfyUI
+### 2. Décors : FLUX.1 Kontext [dev] dans ComfyUI
 
 1. Installe [ComfyUI](https://github.com/comfyanonymous/ComfyUI) (version récente) et le nœud [ComfyUI-GGUF](https://github.com/city96/ComfyUI-GGUF).
 2. Télécharge les modèles :
@@ -72,38 +83,36 @@ MUSIC_PROVIDER=acestep       # ou library
    - `models/vae/ae.safetensors` (VAE de FLUX)
 3. Lance ComfyUI (`python main.py`), il écoute sur `http://127.0.0.1:8188`.
 
-La pipeline génère d'abord une fiche de référence par personnage, puis chaque plan en donnant à Kontext la fiche des personnages présents (2 au maximum par plan). Compte environ 30 à 90 s par image selon le nombre d'étapes (`COMFYUI_STEPS`, 20 par défaut). Les fichiers de `workflows/` sont des workflows ComfyUI au format API : tu peux les ouvrir, les modifier (noms de modèles, LoRA, taille) ou en exporter d'autres (*Workflow > Export (API)*) en gardant les balises `{{PROMPT}}`, `{{IMAGE1}}`, `{{IMAGE2}}`, `{{SEED}}`, `{{STEPS}}`, `{{WIDTH}}`, `{{HEIGHT}}`.
+La pipeline génère un décor vide par lieu (3 à 6 images par vidéo), avec le workflow `COMFYUI_BACKGROUND_WORKFLOW` (texte → image, `workflows/flux-kontext-text2img.json` par défaut). Compte environ 30 à 90 s par image selon le nombre d'étapes (`COMFYUI_STEPS`, 20 par défaut). Les fichiers de `workflows/` sont des workflows ComfyUI au format API : tu peux les modifier (noms de modèles, LoRA, taille) ou en exporter d'autres (*Workflow > Export (API)*) en gardant les balises `{{PROMPT}}`, `{{SEED}}`, `{{STEPS}}`, `{{WIDTH}}`, `{{HEIGHT}}`.
 
-La cohérence des personnages est bonne mais moins fiable qu'avec Nano Banana : relis les images après `--no-render`, supprime celles qui ne vont pas et relance avec `--resume`, seules les images manquantes sont refaites.
+Relis les décors après `--no-render` (dossier `backgrounds/`), supprime ceux qui ne vont pas (une personne dessinée par erreur, du texte) et relance avec `--resume` : seuls les décors manquants sont refaits. ComfyUI éteint ou `IMAGE_PROVIDER=demo` : décors vectoriels.
 
-### 3. Voix : Chatterbox Multilingual + WhisperX
+### 3. Voix : Chatterbox + WhisperX
 
-Dans un environnement Python 3.11 séparé, avec PyTorch CUDA :
+Sans voix de référence, Chatterbox parle français avec un accent étrange. `assets/voices/` contient une voix de référence par type de personnage (`man`, `woman`, `old_man`, `old_woman`, `boy`, `girl`, `creature`) : des extraits de 12 s de lecteurs LibriVox français (domaine public, détails dans `manifest.json`). Les voix d'enfant et de créature sont la voix « woman » montée de quelques demi-tons. Pour changer une voix, remplace le fichier par 10 à 15 s de parole propre (wav, une seule personne) ; les crédits sont écrits dans `credits.txt`.
 
-```bash
-python -m venv venv
-venv\Scripts\activate            # Windows (source venv/bin/activate sous Linux/macOS)
-pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu124
-pip install -r local/requirements.txt
-```
+La voix brute est gardée (`voice-raw.wav`) : supprimer `voice.wav` et `words.json` puis relancer avec `--resume` recoupe la voix en quelques secondes sans la resynthétiser.
 
-Puis indique ce Python dans `.env` avec `LOCAL_PYTHON`. Le script `local/voice.py` synthétise la narration phrase par phrase avec [Chatterbox](https://github.com/resemble-ai/chatterbox) (licence MIT, français), puis [WhisperX](https://github.com/m-bain/whisperX) aligne le texte connu sur l'audio pour obtenir le timing de chaque mot. Pour cloner une voix, mets un extrait wav propre d'environ 10 s dans `LOCAL_VOICE_SAMPLE`.
-
-### 4. Musique : ACE-Step dans ComfyUI
+### 4. Musique : ACE-Step dans ComfyUI, ou catalogue HeyGen
 
 Télécharge `ace_step_v1_3.5b.safetensors` (dépôt `Comfy-Org/ACE-Step_ComfyUI_repackaged`) dans `models/checkpoints/`. La pipeline génère un morceau instrumental de la durée de la voix (240 s au maximum, puis il boucle) à partir de l'ambiance choisie dans le plan.
 
+`MUSIC_PROVIDER=heygen` cherche plutôt un morceau dans le catalogue gratuit de HeyGen, via le skill `media-use` de HyperFrames. Il faut le CLI `heygen` (sous Windows, le binaire `heygen_<version>_windows_amd64.zip` de `https://static.heygen.ai/cli/` décompressé dans `~/.local/bin`) et une connexion faite une fois avec `npx hyperframes auth login`. Le chemin du lanceur se règle avec `HYPERFRAMES_CLI`.
+
 ## Coût indicatif
 
-Avec les APIs, pour une vidéo de 90 s (~30 plans) : environ 1 à 1,50 $ (Claude ~0,15 $, ~32 images Nano Banana ~1,20 $, voix ElevenLabs selon l'abonnement). Pour 3 min, compter 2 à 3 $. En local, c'est gratuit, mais plus lent : de l'ordre d'une heure de calcul pour une vidéo de 3 min sur une RTX 3080 Ti, surtout pour les images.
+Avec les APIs, pour une vidéo de 90 s : environ 0,40 à 0,60 $ (Claude ~0,15 $, 3 à 6 décors Nano Banana ~0,20 $, voix ElevenLabs selon l'abonnement). En local, c'est gratuit ; les décors ne sont plus qu'une poignée d'images, la voix et le rendu prennent l'essentiel du temps.
 
 ## Personnaliser
 
-- **Style visuel** : `VISUAL_STYLE` dans `src/config.ts`.
-- **Règles d'écriture et de découpage** : le prompt système dans `src/pipeline/story.ts`.
-- **Mouvements de caméra** : `MOVES` dans `remotion/KenBurnsShot.tsx`.
+- **Style des décors** : `BACKGROUND_STYLE` dans `src/config.ts`.
+- **Règles d'écriture, chute, morale, mise en scène** : le prompt système dans `src/pipeline/story.ts`.
+- **Personnages** (proportions, coiffures, émotions, gestes, objets) : `remotion/Character.tsx`.
+- **Caméra et cadrages** : `remotion/Scene.tsx`. **Inserts** : `remotion/Insert.tsx`. **Décors de secours** : `remotion/Backdrop.tsx`.
+- **Bruitages** : fichiers et crédits dans `assets/sfx/` (`manifest.json`), volumes dans `src/pipeline/timeline.ts`.
 - **Sous-titres** (taille, position, police) : `remotion/Caption.tsx`, et le découpage en morceaux dans `src/pipeline/timeline.ts`.
-- **Voix** : `ELEVENLABS_VOICE_ID` (choisis une voix française jeune et posée) et les `voice_settings` dans `src/pipeline/voice.ts`.
+- **Effets fantastiques** : `remotion/Fx.tsx`. **Ingrédients tirés au hasard** : listes `OBJECTS`, `RULES`, `THEMES` dans `src/pipeline/story.ts`.
+- **Voix locales** : fichiers de `assets/voices/`. **Voix ElevenLabs** : `ELEVENLABS_VOICE_ID` (choisis une voix française jeune et posée) et les `voice_settings` dans `src/pipeline/voice.ts`.
 - **Musique** : dépose des fichiers libres de droits dans `assets/music/`. Un fichier dont le nom contient un mot de l'ambiance choisie par Claude (ex. `piano-sombre.mp3`) est préféré.
 
 ## Tests

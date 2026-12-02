@@ -1,0 +1,54 @@
+{
+ "man": {
+  "file": "man.wav",
+  "reader": "Thomas Bouissaguet",
+  "source": "https://archive.org/details/michelstrogoff_2606_librivox",
+  "book": "Michel Strogoff (Jules Verne)",
+  "license": "Domaine public (enregistrement LibriVox)"
+ },
+ "woman": {
+  "file": "woman.wav",
+  "reader": "Christiane Jehanne",
+  "source": "https://archive.org/details/traite_de_la_vie_elegante_1810_librivox",
+  "book": "Traité de la vie élégante (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)"
+ },
+ "old_man": {
+  "file": "old_man.wav",
+  "reader": "Bernard",
+  "source": "https://archive.org/details/le_pere_goriot_bnd_0808_librivox",
+  "book": "Le Père Goriot (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)"
+ },
+ "old_woman": {
+  "file": "old_woman.wav",
+  "reader": "Nadine Eckert-Boulet",
+  "source": "https://archive.org/details/madame_bovary_neb_librivox",
+  "book": "Madame Bovary (Flaubert)",
+  "license": "Domaine public (enregistrement LibriVox)"
+ },
+ "boy": {
+  "file": "boy.wav",
+  "reader": "Christiane Jehanne",
+  "source": "https://archive.org/details/traite_de_la_vie_elegante_1810_librivox",
+  "book": "Traité de la vie élégante (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)",
+  "derived": "voix « woman » montée de 3 demi-tons"
+ },
+ "girl": {
+  "file": "girl.wav",
+  "reader": "Christiane Jehanne",
+  "source": "https://archive.org/details/traite_de_la_vie_elegante_1810_librivox",
+  "book": "Traité de la vie élégante (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)",
+  "derived": "voix « woman » montée de 5 demi-tons"
+ },
+ "creature": {
+  "file": "creature.wav",
+  "reader": "Christiane Jehanne",
+  "source": "https://archive.org/details/traite_de_la_vie_elegante_1810_librivox",
+  "book": "Traité de la vie élégante (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)",
+  "derived": "voix « woman » montée de 8 demi-tons"
+ }
+}
