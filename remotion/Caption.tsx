@@ -8,7 +8,7 @@ export const Caption = ({ text }: { text: string }) => {
     <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "center", pointerEvents: "none" }}>
       <div
         style={{
-          marginTop: 1180,
+          marginTop: 1300,
           padding: "0 60px",
           textAlign: "center",
           transform: `scale(${scale})`,

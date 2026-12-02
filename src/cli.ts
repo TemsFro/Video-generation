@@ -5,9 +5,10 @@ import { parseArgs } from "node:util";
 import { config, readProviders } from "./config.js";
 import { StoryPlan, type WordTiming } from "./types.js";
 import { loadDemoStory, writeStory } from "./pipeline/story.js";
-import { generateCharacterSheets, generateShotImages, shotImageName } from "./pipeline/images.js";
-import { estimateTimings, narrationText, synthesizeVoice } from "./pipeline/voice.js";
-import { generateMusic, pickMusic } from "./pipeline/music.js";
+import { existingBackgrounds, generateBackgrounds } from "./pipeline/images.js";
+import { estimateTimings, narrationText, synthesizeVoice, voiceLines } from "./pipeline/voice.js";
+import { generateMusic, heygenMusic, pickMusic } from "./pipeline/music.js";
+import { prepareSfx, sfxCredits } from "./pipeline/sfx.js";
 import { buildTimeline } from "./pipeline/timeline.js";
 import { renderVideo } from "./pipeline/render.js";
 
@@ -23,7 +24,7 @@ Le fournisseur de chaque étape se choisit dans .env :
   STORY_PROVIDER  claude-api | claude-code | ollama | demo
   IMAGE_PROVIDER  gemini | comfyui | demo
   VOICE_PROVIDER  elevenlabs | local | demo
-  MUSIC_PROVIDER  library | acestep | none
+  MUSIC_PROVIDER  library | acestep | heygen | none
 `;
 
 /** « auto » = l'API payante si sa clé est là, sinon démo. Vérifie aussi qu'un choix explicite a sa configuration. */
@@ -79,18 +80,14 @@ async function main() {
     await writeFile(path.join(dir, "plan.json"), JSON.stringify(plan, null, 2));
     await writeFile(path.join(dir, "caption.txt"), plan.caption + "\n");
   }
-  console.log(`  « ${plan.title} » : ${plan.shots.length} plans, ${plan.characters.length} personnage(s)`);
+  console.log(`  « ${plan.title} » : ${plan.shots.length} plans, ${plan.characters.length} personnage(s), ${plan.locations.length} lieu(x)`);
+  console.log(`  chute : ${plan.twist}`);
+  console.log(`  morale : ${plan.moral}`);
 
-  // 2. Images (fiches personnages puis un visuel par plan)
-  console.log("2/5 Images…");
-  let images: (string | null)[] = plan.shots.map(() => null);
-  if (p.images !== "demo") {
-    await generateCharacterSheets(p.images, plan, dir);
-    await generateShotImages(p.images, plan, dir);
-    images = plan.shots.map((_, i) => shotImageName(i));
-  } else {
-    images = plan.shots.map((_, i) => (existsSync(path.join(dir, shotImageName(i))) ? shotImageName(i) : null));
-  }
+  // 2. Décors : une image vide par lieu (les personnages sont des rigs animés, ajoutés au rendu)
+  console.log("2/5 Décors…");
+  const backgrounds = p.images !== "demo" ? await generateBackgrounds(p.images, plan, dir) : existingBackgrounds(plan, dir);
+  if (p.images === "demo") console.log(`  décors vectoriels de secours${backgrounds.size ? ` (+${backgrounds.size} image(s) déjà là)` : ""}`);
 
   // 3. Voix off + timings mot par mot
   console.log("3/5 Voix…");
@@ -103,7 +100,7 @@ async function main() {
     words = JSON.parse(await readFile(wordsFile, "utf8"));
     voice = existingVoice;
   } else if (p.voice !== "demo") {
-    const result = await synthesizeVoice(p.voice, text, dir);
+    const result = await synthesizeVoice(p.voice, text, dir, voiceLines(plan));
     words = result.words;
     voice = result.file;
     await writeFile(wordsFile, JSON.stringify(words, null, 1));
@@ -119,6 +116,8 @@ async function main() {
     music = null;
   } else if (existingMusic) {
     music = existingMusic;
+  } else if (p.music === "heygen") {
+    music = await heygenMusic(plan.music_mood, dir);
   } else if (p.music === "acestep") {
     music = await generateMusic(plan.music_mood, (words[words.length - 1]?.end ?? 60) + 2, dir);
   } else {
@@ -126,7 +125,10 @@ async function main() {
     if (!music) console.log("  aucune musique dans assets/music/ : vidéo sans musique de fond");
   }
 
-  const props = buildTimeline({ plan, words, images, ...config.video, voice, music });
+  const sfxFiles = await prepareSfx(plan, dir);
+  const credits = await sfxCredits(Object.keys(sfxFiles));
+  if (credits.length) await writeFile(path.join(dir, "credits.txt"), `Bruitages (CC0, crédit facultatif) :\n${credits.join("\n")}\n`);
+  const props = buildTimeline({ plan, words, backgrounds, ...config.video, voice, music, sfxFiles });
   await writeFile(path.join(dir, "props.json"), JSON.stringify(props, null, 2));
   if (values["no-render"]) return console.log(`Plan prêt dans ${dir}`);
 

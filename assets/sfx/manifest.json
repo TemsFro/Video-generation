@@ -1,0 +1,93 @@
+{
+ "click": {
+  "file": "sfx/click.ogg",
+  "duration": 0.097,
+  "license": "CC0 1.0",
+  "credit": "Kenney (kenney.nl), CC0; credit optional — https://kenney.nl/assets/interface-sounds",
+  "lead": false
+ },
+ "ding": {
+  "file": "sfx/ding.ogg",
+  "duration": 0.695,
+  "license": "CC0 1.0",
+  "credit": "LegitCheese via Freesound (CC0; credit optional) — https://freesound.org/people/LegitCheese/sounds/571513/",
+  "lead": false
+ },
+ "glitch": {
+  "file": "sfx/glitch.ogg",
+  "duration": 0.027,
+  "license": "CC0 1.0",
+  "credit": "Kenney (kenney.nl), CC0; credit optional — https://kenney.nl/assets/interface-sounds",
+  "lead": false
+ },
+ "impact": {
+  "file": "sfx/impact.ogg",
+  "duration": 3.978,
+  "license": "CC0 1.0",
+  "credit": "qubodup via Freesound (CC0; credit optional) — https://freesound.org/people/qubodup/sounds/222517/",
+  "lead": false
+ },
+ "knock": {
+  "file": "sfx/knock.ogg",
+  "duration": 0.527,
+  "license": "CC0 1.0",
+  "credit": "Kenney (kenney.nl), CC0; credit optional — https://kenney.nl/assets/impact-sounds",
+  "lead": false
+ },
+ "pop": {
+  "file": "sfx/pop.ogg",
+  "duration": 0.243,
+  "license": "CC0 1.0",
+  "credit": "Breviceps via Freesound (CC0; credit optional) — https://freesound.org/people/Breviceps/sounds/447910/",
+  "lead": false
+ },
+ "riser": {
+  "file": "sfx/riser.ogg",
+  "duration": 2.459,
+  "license": "CC0 1.0",
+  "credit": "syntheffects via Freesound (CC0; credit optional) — https://freesound.org/people/syntheffects/sounds/685256/",
+  "lead": true
+ },
+ "swoosh": {
+  "file": "sfx/swoosh.ogg",
+  "duration": 1.497,
+  "license": "CC0 1.0",
+  "credit": "florianreichelt via Freesound (CC0; credit optional) — https://freesound.org/people/florianreichelt/sounds/683096/",
+  "lead": false
+ },
+ "thud": {
+  "file": "sfx/thud.ogg",
+  "duration": 0.505,
+  "license": "CC0 1.0",
+  "credit": "Kenney (kenney.nl), CC0; credit optional — https://kenney.nl/assets/impact-sounds",
+  "lead": false
+ },
+ "tick": {
+  "file": "sfx/tick.ogg",
+  "duration": 0.02,
+  "license": "CC0 1.0",
+  "credit": "\"Click / Tick\" by Squirrel_404 (https://freesound.org/people/Squirrel_404/sounds/683048/), CC0",
+  "lead": false
+ },
+ "typing": {
+  "file": "sfx/typing.ogg",
+  "duration": 3.799,
+  "license": "CC0 1.0",
+  "credit": "Breviceps via Freesound (CC0; credit optional) — https://freesound.org/people/Breviceps/sounds/447909/",
+  "lead": false
+ },
+ "whoosh": {
+  "file": "sfx/whoosh.ogg",
+  "duration": 0.282,
+  "license": "CC0 1.0",
+  "credit": "florianreichelt via Freesound (CC0; credit optional) — https://freesound.org/people/florianreichelt/sounds/683101/",
+  "lead": false
+ },
+ "magic": {
+  "file": "sfx/magic.ogg",
+  "duration": 2.2,
+  "license": "CC0 1.0",
+  "credit": "DylanTheFish via Freesound (CC0; credit optional), extrait de « echo chromatic riser » — https://freesound.org/people/DylanTheFish/sounds/464250/",
+  "lead": false
+ }
+}

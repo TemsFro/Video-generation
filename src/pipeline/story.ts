@@ -6,32 +6,83 @@ import { z } from "zod";
 import { config, local } from "../config.js";
 import { StoryPlan } from "../types.js";
 
-const SYSTEM = `Tu écris des vidéos verticales « story time » en français pour TikTok, Reels et Shorts.
+const SYSTEM = `Tu écris des vidéos verticales « story time » animées en français pour TikTok, Reels et Shorts : des contes fantastiques modernes, racontés comme une anecdote vécue.
 
-Le format :
-- Un narrateur raconte à la première personne une histoire courte, étrange ou émouvante, comme si elle lui était vraiment arrivée.
-- La première phrase est l'accroche : un paradoxe ou une situation impossible qui oblige à rester (ex. « J'ai retrouvé mon propre visage sur une affiche de disparition. La date indiquée était mardi prochain. »).
-- Ensuite : mise en place rapide, enquête ou montée de tension, une révélation, puis une fin en cliffhanger qui renvoie à l'accroche pour donner envie de revoir la vidéo.
-- Phrases courtes, langage parlé, présent ou passé composé, pas de descriptions longues. Chaque phrase fait avancer l'histoire.
-- Des détails concrets et visuels (une affiche, un message, une date, un objet) que l'on peut montrer en gros plan.
+L'histoire :
+- Originale : pas une légende urbaine connue, pas l'intrigue d'un film, d'une série, d'un livre ou d'un conte existants. Avant d'écrire, imagine en silence 5 idées différentes et garde la plus inattendue, celle qu'on n'a jamais vue.
+- Réalisme magique : un quotidien français très concret (immeuble, boulangerie, ligne de bus, collège, laverie…) dans lequel UNE seule chose fantastique existe. Elle a une règle claire (ce qu'elle permet, et son prix ou sa limite), posée dans les 15 premières secondes et respectée jusqu'au bout. Personne n'explique la magie par la science.
+- Interdits, trop vus : le rêve, « il était mort depuis le début », la boucle temporelle classique, les trois vœux, vampires, zombies, sorcières à balai, extraterrestres, « c'était une simulation », le miroir maudit, la poupée hantée.
+- Un narrateur raconte à la première personne ce qui lui est « arrivé », comme si c'était vrai. Le fantastique sert une émotion humaine (regret, jalousie, solitude, pardon, peur de grandir…), pas l'inverse.
+- Phrase 1 = l'accroche : une situation impossible formulée simplement, comprise en une seconde (ex. « Chez moi, le frigo affiche les courses dont j'aurai besoin… dans dix ans. »).
+- Structure : accroche (1 phrase) → la règle magique et la mise en place (2-3 phrases) → le narrateur s'en sert, ça marche, puis ça déraille → fausse piste → LA CHUTE → la morale.
+- La chute est une vraie révélation qui retourne la règle magique ou ce qu'on croyait de sa source, préparée par des indices visibles plus tôt (un objet, une phrase, un détail sur une affiche). Elle surprend mais paraît logique et juste quand on revoit la vidéo.
+- La morale arrive dans les 2 dernières phrases, en une phrase courte et simple, tirée de l'histoire et pas plaquée (ex. « On croit protéger les gens en leur cachant la vérité. En vrai, on leur vole le droit de choisir. »). La toute dernière phrase peut faire écho à l'accroche.
+- Phrases courtes, langage parlé de France (pas d'expressions québécoises ou belges), passé composé ou présent. Chaque phrase fait avancer l'histoire. Des dialogues courts entre guillemets rendent les scènes vivantes.
+- Des détails concrets et montrables : une affiche, un message, une date, un objet.
 
-Le découpage en plans :
-- Chaque plan dure entre 1 et 4 secondes de voix off : en général une phrase ou un bout de phrase de 4 à 12 mots.
-- Aux moments de tension, enchaîne plusieurs plans très courts (2 à 4 mots).
-- Alterne plans « scene » (personnages dans un décor) et plans « insert » (gros plan sur un document, un écran, un objet). Les inserts portent souvent le texte clé de l'histoire.
-- Le personnage principal apparaît dans la majorité des plans « scene ».
-- Choisis un mouvement de caméra lent pour chaque plan : push_in pour la tension ou la révélation, pan pour découvrir un lieu, pull_out pour une prise de conscience, static rarement.
+Le rythme et le découpage :
+- Un plan = 4 à 12 mots de voix off (1,5 à 3 secondes). Aux moments de tension et à la chute, enchaîne des plans de 2 à 5 mots.
 - Les champs narration de tous les plans mis bout à bout forment exactement le texte de la voix off, dans l'ordre, sans rien ajouter.
-- image_prompt est en anglais, décrit uniquement ce qu'on voit, et ne répète pas le style graphique (il est ajouté automatiquement). Le texte visible dans l'image est écrit entre guillemets, en français.
+- Jamais deux plans de suite identiques : change de cadrage (wide → medium → closeup), de lieu, d'action ou passe par un insert.
+- Environ 1 plan sur 5 est un insert (gros plan sur un objet porteur du texte clé : affiche, téléphone, lettre, journal…). Son texte est court, en français, et peut montrer le portrait d'un personnage (photo_of).
 
-Les personnages : 1 à 4, chacun avec une description visuelle très précise et stable (âge, coiffure, couleur de peau inhabituelle bienvenue, vêtements, signe distinctif), réutilisée telle quelle pour toutes les images.`;
+La mise en scène (les personnages sont animés, pas des images fixes) :
+- Chaque plan avec personnages précise pour chacun : position, action, émotion et regard. Les émotions changent avec l'histoire (surprised → scared → sad → crying → happy…).
+- Un objet important de l'histoire est tenu en main (prop : phone, letter, fruit, flower, gift, key, photo…) dans les plans où il compte.
+- Utilise les actions pour que ça bouge : walk_in_left/right quand quelqu'un arrive, walk_out quand il part, talk quand il parle, point vers un objet, hands_on_face au choc, look_around quand on cherche, nod/shake_head pour répondre, jump de joie.
+- Quand un personnage visible dit la réplique entre guillemets du plan, mets son id dans speaker_id et son action à talk. Deux personnages qui se parlent se regardent (facing left/right).
+- closeup = un seul personnage, visage en grand, pour les émotions fortes. wide = on découvre un lieu ou un déplacement. medium = la plupart des plans de dialogue.
+- Caméra : push_in pour la tension et les révélations, pull_out pour une prise de conscience, pan pour découvrir, shake pour un choc (rarement), static pour un dialogue posé.
+- La magie se voit (fx) : sparkles quand elle se manifeste, glow pour une présence ou un objet surnaturel, levitate quand des choses flottent, freeze quand le temps s'arrête (seul le héros, le premier personnage, bouge encore), ripple quand la réalité se déforme, flash pour une apparition ou la chute. Entre 1 plan sur 6 et 1 plan sur 3 ; jamais sur deux plans de suite, sauf freeze ou glow qui peuvent durer. Sinon none.
+- Bruitage (sfx) seulement quand il a une cause visible : magic quand la magie agit, knock à une porte, ding/pop pour une notification, impact ou riser pour la chute, whoosh pour un changement de lieu brutal. Sinon none.
 
-export function storyRequest(opts: { topic?: string; seconds: number }): string {
-  const words = Math.round(opts.seconds * config.wordsPerSecond);
-  const shots = Math.round(opts.seconds / 3.2);
+Les personnages : 1 à 4. Le premier de la liste est le héros (le narrateur), avec une couleur de peau inhabituelle et mémorable (vert menthe, lavande, bleu ciel…) ; les autres des teintes naturelles ou douces. Couleurs de vêtements contrastées entre personnages. Si l'histoire a un être fantastique (fantôme, petit être, personne lumineuse), c'est un personnage avec look.magic = ghost, tiny ou glow ; tous les autres ont magic = none.
+
+Les lieux : 3 à 6, décrits VIDES en anglais (le décor est généré sans personne, les personnages sont ajoutés par l'animation). Lieux du quotidien français. Réutilise les mêmes lieux d'un plan à l'autre.`;
+
+/**
+ * Ingrédients tirés au hasard à chaque histoire : sans eux, le modèle retombe toujours sur les mêmes
+ * idées (lettre du passé, objet hérité…). Ce sont des points de départ à détourner, pas un cahier des charges.
+ */
+const OBJECTS = [
+  "un ticket de bus", "une machine à laver de laverie", "un répondeur téléphonique", "un parapluie oublié", "une boîte aux lettres",
+  "un distributeur de friandises", "une plante verte", "un lampadaire", "un GPS de voiture", "un parcmètre", "une boule à neige",
+  "un frigo", "un post-it", "un ascenseur d'immeuble", "un tableau de classe", "un ticket de caisse", "une paire de chaussettes dépareillées",
+  "une horloge de gare", "un carnet de coloriage", "un sèche-cheveux", "un baby-foot", "un ticket de loto", "une clé USB",
+];
+const RULES = [
+  "un objet qui exauce, mais prend quelque chose en échange",
+  "le temps qui se comporte bizarrement autour d'un seul endroit",
+  "un lieu qui n'existe qu'à une heure précise",
+  "un échange (de voix, d'ombres, de souvenirs, d'années, de chance) entre deux personnes",
+  "un petit être qui vit en secret chez quelqu'un",
+  "des ombres ou des reflets qui ont leur propre volonté",
+  "des souvenirs qu'on peut donner, perdre ou vendre",
+  "des mots écrits qui deviennent vrais, mais à la lettre",
+  "la météo qui suit les émotions de quelqu'un",
+  "une porte qui ouvre sur un autre moment de la même pièce",
+  "des objets perdus qui reviennent avec un message",
+  "un don qui ne marche que pour les autres, jamais pour soi",
+  "les gens qui deviennent légèrement transparents quand plus personne ne pense à eux",
+  "une couleur, un son ou une odeur que le héros est le seul à percevoir",
+];
+const THEMES = [
+  "le regret", "la jalousie", "la solitude", "le pardon", "la peur de grandir", "l'avidité", "la honte", "l'amitié",
+  "la transmission entre générations", "le deuil", "le besoin d'être vu", "la fierté mal placée", "le courage de dire non", "la gratitude",
+];
+const pick = <T,>(list: T[], rnd: () => number) => list[Math.floor(rnd() * list.length)];
+
+export function storyIngredients(rnd: () => number = Math.random) {
+  return { object: pick(OBJECTS, rnd), rule: pick(RULES, rnd), theme: pick(THEMES, rnd) };
+}
+
+export function storyRequest(opts: { topic?: string; seconds: number }, ing = storyIngredients()): string {
+  const rate = process.env.VOICE_PROVIDER === "local" ? config.localWordsPerSecond : config.wordsPerSecond;
+  const words = Math.round(opts.seconds * rate);
+  const shots = Math.round(opts.seconds / 2.4);
   const ask = opts.topic
-    ? `Sujet imposé : ${opts.topic}`
-    : "Choisis toi-même un sujet original qui fonctionnerait bien sur TikTok en ce moment (mystère du quotidien, coïncidence troublante, secret de famille, objet qui ne devrait pas exister…).";
+    ? `Sujet imposé : ${opts.topic}. Ajoute-lui une seule règle fantastique, inattendue, qui sert l'émotion de l'histoire.`
+    : `Invente une histoire originale à partir de ces ingrédients tirés au hasard. Détourne-les librement, mais garde-les reconnaissables :\n- un objet du quotidien : ${ing.object}\n- le type de magie : ${ing.rule}\n- le thème de la morale : ${ing.theme}`;
   return `${ask}\n\nVise environ ${words} mots de voix off (≈ ${opts.seconds} secondes) répartis sur environ ${shots} plans.`;
 }
 
