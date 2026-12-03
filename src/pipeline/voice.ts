@@ -28,8 +28,26 @@ export function charsToWords(chars: string[], starts: number[], ends: number[]):
 
 export type VoiceProvider = "elevenlabs" | "local";
 
-/** Une phrase à dire, avec la voix qui la dit et son intensité (exaggeration de Chatterbox). */
-export type VoiceLine = { text: string; voice: VoiceType; exaggeration: number };
+/**
+ * Une phrase à dire, avec la voix qui la dit et son intensité (exaggeration de Chatterbox).
+ * voice = nom d'un fichier de assets/voices/ sans extension : « man », ou « man_2 » pour le 2e homme.
+ */
+export type VoiceLine = { text: string; voice: string; exaggeration: number };
+
+/**
+ * Une voix distincte par personnage : le premier personnage d'un type prend la voix de base (« man »),
+ * le suivant du même type la variante (« man_2 »), pour qu'on distingue qui parle dans un dialogue.
+ */
+export function castVoices(plan: StoryPlan): Map<string, string> {
+  const seen = new Map<VoiceType, number>();
+  const out = new Map<string, string>();
+  for (const c of plan.characters) {
+    const n = seen.get(c.voice) ?? 0;
+    seen.set(c.voice, n + 1);
+    out.set(c.id, n === 0 ? c.voice : `${c.voice}_${Math.min(n + 1, 2)}`);
+  }
+  return out;
+}
 
 /** Intensité de la réplique selon l'émotion du personnage qui parle. */
 const EXAGGERATION: Record<Emotion, number> = {
@@ -42,17 +60,16 @@ const EXAGGERATION: Record<Emotion, number> = {
  * Travaille mot par mot : la concaténation des phrases redonne exactement le texte de la voix off.
  */
 export function voiceLines(plan: StoryPlan): VoiceLine[] {
-  const hero = plan.characters[0];
-  const heroVoice: VoiceType = hero?.voice ?? "man";
-  const chars = new Map(plan.characters.map((c) => [c.id, c]));
-  type Tok = { tok: string; voice: VoiceType; ex: number };
+  const voices = castVoices(plan);
+  const heroVoice = plan.characters[0] ? voices.get(plan.characters[0].id)! : "man";
+  type Tok = { tok: string; voice: string; ex: number };
   const toks: Tok[] = [];
-  let quote: { voice: VoiceType; ex: number } | null = null;
+  let quote: { voice: string; ex: number } | null = null;
   for (const shot of plan.shots) {
-    const speaker = shot.speaker_id ? chars.get(shot.speaker_id) : undefined;
+    const speakerVoice = shot.speaker_id ? voices.get(shot.speaker_id) : undefined;
     const emotion = shot.cast.find((c) => c.id === shot.speaker_id)?.emotion ?? "neutral";
     for (const tok of shot.narration.trim().split(/\s+/).filter(Boolean)) {
-      if (!quote && /^[«“]/.test(tok)) quote = { voice: speaker?.voice ?? heroVoice, ex: speaker ? EXAGGERATION[emotion] : 0.55 };
+      if (!quote && /^[«“]/.test(tok)) quote = { voice: speakerVoice ?? heroVoice, ex: speakerVoice ? EXAGGERATION[emotion] : 0.55 };
       const cur = quote ?? { voice: heroVoice, ex: 0.5 };
       toks.push({ tok, voice: cur.voice, ex: cur.ex });
       if (quote && /[»”][.,!?…]*$/.test(tok)) quote = null;
@@ -90,16 +107,18 @@ export async function synthesizeVoice(
   lines?: VoiceLine[],
 ): Promise<{ file: string; words: WordTiming[] }> {
   if (provider === "elevenlabs") return { file: "voice.mp3", words: await synthesizeElevenLabs(text, dir) };
-  return { file: "voice.wav", words: await synthesizeLocal(lines ?? splitSentences(text).map((t) => ({ text: t, voice: "man" as VoiceType, exaggeration: 0.5 })), dir) };
+  return { file: "voice.wav", words: await synthesizeLocal(lines ?? splitSentences(text).map((t) => ({ text: t, voice: "man", exaggeration: 0.5 })), dir) };
 }
 
 /**
  * Voix de référence d'un type : assets/voices/<type>.wav, sinon LOCAL_VOICE_SAMPLE, sinon la voix par défaut de
  * Chatterbox (qui a un accent étrange en français : mieux vaut une référence).
  */
-export function voiceReference(voice: VoiceType): string | null {
+export function voiceReference(voice: string): string | null {
   const own = path.resolve("assets/voices", `${voice}.wav`);
   if (existsSync(own)) return own;
+  const base = path.resolve("assets/voices", `${voice.replace(/_\d+$/, "")}.wav`);
+  if (existsSync(base)) return base;
   return local.voiceSample ? path.resolve(local.voiceSample) : null;
 }
 

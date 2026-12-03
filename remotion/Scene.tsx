@@ -2,6 +2,7 @@ import { AbsoluteFill, Img, interpolate, Easing, staticFile, useCurrentFrame, us
 import type { Position, TimelineCast, TimelineShot } from "../src/types";
 import { Backdrop } from "./Backdrop";
 import { FxOverlay, RippleFilter, fxBackgroundFilter } from "./Fx";
+import { CUTOUT_FILTER, CutoutCss, STEP_FPS, jitter } from "./Cutout";
 import { Character, CHAR_H, CHAR_W, ageScale } from "./Character";
 import { InsertShot } from "./Insert";
 
@@ -37,19 +38,23 @@ function layout(cast: TimelineCast[]): number[] {
   return xs;
 }
 
-export const Scene = ({ shot }: { shot: TimelineShot }) => (
-  <AbsoluteFill>
-    {shot.insert ? <InsertShot shot={shot} /> : <StageShot shot={shot} />}
+export const Scene = ({ shot, style = "cartoon" }: { shot: TimelineShot; style?: "cartoon" | "cutout" }) => (
+  <AbsoluteFill className={style === "cutout" ? "cutout" : undefined}>
+    {style === "cutout" ? <CutoutCss /> : null}
+    {shot.insert ? <InsertShot shot={shot} /> : <StageShot shot={shot} cutout={style === "cutout"} />}
     <FxOverlay fx={shot.fx ?? "none"} />
   </AbsoluteFill>
 );
 
-const StageShot = ({ shot }: { shot: TimelineShot }) => {
-  const frame = useCurrentFrame();
+const StageShot = ({ shot, cutout = false }: { shot: TimelineShot; cutout?: boolean }) => {
+  const realFrame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+  // Papier découpé : les personnages bougent par à-coups (8 poses par seconde), comme en stop-motion.
+  const frame = cutout ? Math.floor((realFrame * STEP_FPS) / fps) * (fps / STEP_FPS) : realFrame;
   const t = frame / fps;
   const dur = durationInFrames / fps;
-  const p = interpolate(frame, [0, Math.max(1, durationInFrames - 1)], [0, 1], {
+  // La caméra reste fluide, même en papier découpé.
+  const p = interpolate(realFrame, [0, Math.max(1, durationInFrames - 1)], [0, 1], {
     extrapolateRight: "clamp",
     easing: Easing.inOut(Easing.sin),
   });
@@ -133,8 +138,8 @@ const StageShot = ({ shot }: { shot: TimelineShot }) => {
       break;
     case "shake": {
       const k = Math.max(0, 1 - t / 0.6);
-      shakeX = Math.sin(frame * 2.3) * 22 * k;
-      shakeY = Math.cos(frame * 3.1) * 14 * k;
+      shakeX = Math.sin(realFrame * 2.3) * 22 * k;
+      shakeY = Math.cos(realFrame * 3.1) * 14 * k;
       zoom *= 1.04;
       break;
     }
@@ -182,10 +187,13 @@ const StageShot = ({ shot }: { shot: TimelineShot }) => {
                     ? "saturate(0.35) brightness(0.95) hue-rotate(160deg)"
                     : undefined;
             const shadowScale = Math.max(0.35, 1 - a.lift / 260);
+            const j = cutout ? jitter(frame, a.seed) : { x: 0, y: 0, r: 0 };
+            const paperShadow = cutout ? CUTOUT_FILTER : "";
+            const filters = [charFilter ?? "", paperShadow].filter(Boolean).join(" ") || undefined;
             return (
               <div key={a.c.id} style={{ position: "absolute", left: a.x - a.w / 2, top: FEET_Y - a.h, width: a.w, height: a.h }}>
                 <div style={{ position: "absolute", left: a.w * 0.12, right: a.w * 0.12, bottom: -a.h * 0.02, height: a.h * 0.05, borderRadius: "50%", background: "rgba(0,0,0,0.28)", filter: "blur(4px)", transform: `scale(${shadowScale})`, opacity: a.magic === "ghost" ? 0.35 : shadowScale }} />
-                <div style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", transform: `translateY(${-a.lift}px) scaleY(${react}) scaleX(${2 - react})`, opacity: a.magic === "ghost" ? 0.62 : 1, filter: charFilter }}>
+                <div style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", transform: `translate(${j.x}px, ${j.y - a.lift}px) rotate(${j.r}deg) scaleY(${react}) scaleX(${2 - react})`, opacity: a.magic === "ghost" ? 0.62 : 1, filter: filters }}>
                   <Character
                     look={a.c.look}
                     emotion={a.c.emotion}

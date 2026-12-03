@@ -50,5 +50,58 @@
   "book": "Traité de la vie élégante (Balzac)",
   "license": "Domaine public (enregistrement LibriVox)",
   "derived": "voix « woman » montée de 8 demi-tons"
+ },
+ "man_2": {
+  "file": "man_2.wav",
+  "reader": "Zeckou",
+  "source": "https://archive.org/details/contes_humoristiques_1505_librivox",
+  "book": "Contes humoristiques (Gautier)",
+  "license": "Domaine public (enregistrement LibriVox)"
+ },
+ "woman_2": {
+  "file": "woman_2.wav",
+  "reader": "Ezwa",
+  "source": "https://archive.org/details/la_femme_de_trente_ans_ezwa_librivox",
+  "book": "La Femme de trente ans (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)"
+ },
+ "old_man_2": {
+  "file": "old_man_2.wav",
+  "reader": "Christian",
+  "source": "https://archive.org/details/arsene_lupin_gentleman_cambrioleur_cm_0808_librivox",
+  "book": "Arsène Lupin, gentleman-cambrioleur (Leblanc)",
+  "license": "Domaine public (enregistrement LibriVox)"
+ },
+ "old_woman_2": {
+  "file": "old_woman_2.wav",
+  "reader": "Nadine Eckert-Boulet",
+  "source": "https://archive.org/details/madame_bovary_neb_librivox",
+  "book": "Madame Bovary (Flaubert)",
+  "license": "Domaine public (enregistrement LibriVox)",
+  "derived": "voix « old_woman » décalée de -2 demi-tons"
+ },
+ "boy_2": {
+  "file": "boy_2.wav",
+  "reader": "Ezwa",
+  "source": "https://archive.org/details/la_femme_de_trente_ans_ezwa_librivox",
+  "book": "La Femme de trente ans (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)",
+  "derived": "voix « woman_2 » décalée de 3 demi-tons"
+ },
+ "girl_2": {
+  "file": "girl_2.wav",
+  "reader": "Ezwa",
+  "source": "https://archive.org/details/la_femme_de_trente_ans_ezwa_librivox",
+  "book": "La Femme de trente ans (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)",
+  "derived": "voix « woman_2 » décalée de 5 demi-tons"
+ },
+ "creature_2": {
+  "file": "creature_2.wav",
+  "reader": "Ezwa",
+  "source": "https://archive.org/details/la_femme_de_trente_ans_ezwa_librivox",
+  "book": "La Femme de trente ans (Balzac)",
+  "license": "Domaine public (enregistrement LibriVox)",
+  "derived": "voix « woman_2 » décalée de 8 demi-tons"
  }
 }

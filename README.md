@@ -1,6 +1,6 @@
 # Video generation
 
-Pipeline qui fabrique automatiquement des vidéos verticales **« story time » animées** (TikTok, Reels, Shorts) : un narrateur raconte à la première personne un conte fantastique moderne et original (une seule règle magique dans un quotidien très concret), avec une vraie chute et une morale, jouée par des personnages 2D animés (ils marchent, parlent, clignent des yeux, pleurent, montrent du doigt) posés dans des décors. Sous-titres mot par mot, bruitages et musique qui baisse sous la voix.
+Pipeline qui fabrique automatiquement des vidéos verticales **animées** (TikTok, Reels, Shorts) dans plusieurs formats : blagues en mini-sketch, histoires vraies vérifiées sur le web, anecdotes, histoires inventées, contes fantastiques. Chaque histoire a une vraie chute, jouée par des personnages 2D animés (ils marchent, parlent, clignent des yeux, pleurent, montrent du doigt) posés dans des décors. Sous-titres mot par mot, bruitages et musique qui baisse sous la voix.
 
 Le sujet, le script, la mise en scène, les décors et la voix sont générés par IA. L'animation et le montage sont faits par code avec [Remotion](https://www.remotion.dev/).
 
@@ -42,21 +42,54 @@ Il faut Node 20 ou plus. Remotion télécharge son propre Chrome au premier rend
 # Démo sans aucune clé : histoire d'exemple, décors vectoriels, pas de voix
 npm run demo
 
-# Vraie vidéo, sujet choisi par Claude
-npm run generate
+# Une vidéo : format, style et consigne libre au choix
+npm run generate -- --format blague
+npm run generate -- --format histoire_vraie --style cutout
+npm run generate -- --format blague --brief "un client essaie de rendre un article à la caisse automatique"
+npm run generate -- --format anecdote --brief "https://fr.wikipedia.org/wiki/Grande_émeu"
 
-# Sujet imposé et durée de la voix off (la vidéo de référence fait ~180 s)
-npm run generate -- --topic "une lettre arrivée avec 30 ans de retard" --seconds 120
-
-# Relire le plan avant de payer les décors et la voix, puis reprendre
-npm run generate -- --no-render
+# Relire le plan avant la voix et le rendu, puis reprendre
+npm run generate -- --format fantastique --no-render
 npm run generate -- --resume output/<dossier>
+
+# Toutes les options et les formats
+npm run generate -- --help
 
 # Prévisualiser et ajuster la composition dans le navigateur
 npm run studio
 ```
 
-Chaque étape passe en mode démo si sa clé manque, ce qui permet de tester l'histoire avec Claude seul, par exemple. Le fournisseur de chaque étape se choisit dans `.env` (`STORY_PROVIDER`, `IMAGE_PROVIDER`, `VOICE_PROVIDER`, `MUSIC_PROVIDER`) : voir la section suivante.
+### Formats
+
+| `--format` | Contenu | Durée | Style par défaut |
+|---|---|---|---|
+| `blague` | Mini-sketch du quotidien avec une punchline, surtout des dialogues | ~35 s | `cutout` |
+| `histoire_vraie` | Histoire réelle peu connue, **cherchée et vérifiée sur le web**, sources dans les crédits et la légende | ~75 s | `cartoon` |
+| `anecdote` | « Le saviez-vous » réel et vérifié, raconté comme une mini-histoire | ~40 s | `cartoon` |
+| `histoire_inventee` | Fiction réaliste à la première personne, chute et morale ; la légende dit que c'est une fiction | ~75 s | `cartoon` |
+| `fantastique` | Conte moderne avec une seule règle magique, effets visibles | ~80 s | `cartoon` |
+
+`--brief` accepte n'importe quelle consigne : une idée, une blague à adapter, un sujet, un lien vers un article (Claude le lit). Sans consigne, des ingrédients propres au format sont tirés au hasard. Les formats à faits réels demandent `STORY_PROVIDER=claude-code` (Claude y a accès à la recherche web, et à rien d'autre) ; un plan « vrai » sans aucune source est refusé.
+
+Styles : `cartoon` (contours, animation fluide) et `cutout` (papier découpé : bord blanc de découpe, ombre de papier, grain, personnages animés par à-coups comme en stop-motion, caméra fluide).
+
+### Une semaine de vidéos d'un coup
+
+```bash
+npm run week                         # 7 vidéos, à partir de lundi prochain
+npm run week -- --start 2026-12-14   # autre semaine
+npm run week -- --days 3             # seulement les 3 premiers jours
+```
+
+Le programme vient de `planning.json` s'il existe (copie `planning.example.json` et adapte : un objet par jour avec `format`, `style` et `brief` facultatifs), sinon d'une rotation par défaut (blague, histoire vraie, fantastique, anecdote, blague, histoire inventée, histoire vraie).
+
+Tout arrive dans `a-poster/` : un dossier par jour avec `video.mp4`, `legende.txt` (à copier dans TikTok), `fiche.txt` (accroche, chute, sources à vérifier, rappels) et `credits.txt`, plus un récapitulatif `semaine-<date>.md`. Les titres publiés sont gardés dans `a-poster/historique.json` et donnés à Claude pour éviter les doublons. Un jour qui échoue deux fois n'arrête pas la semaine : il est signalé dans le récapitulatif.
+
+Si ComfyUI est éteint, la semaine passe en décors vectoriels et prend la musique du catalogue HeyGen au lieu d'ACE-Step ; la pipeline ne lance jamais ComfyUI elle-même.
+
+Pour publier : dans TikTok Studio (tiktok.com/tiktokstudio), importe chaque vidéo, colle la légende, active « Contenu généré par l'IA » et programme la date. Une semaine se programme en une seule fois.
+
+Chaque étape passe en mode démo si sa clé manque. Le fournisseur de chaque étape se choisit dans `.env` (`STORY_PROVIDER`, `IMAGE_PROVIDER`, `VOICE_PROVIDER`, `MUSIC_PROVIDER`) : voir la section suivante.
 
 ## Tout en local (gratuit)
 
@@ -106,12 +139,13 @@ Avec les APIs, pour une vidéo de 90 s : environ 0,40 à 0,60 $ (Claude ~0,15 $,
 ## Personnaliser
 
 - **Style des décors** : `BACKGROUND_STYLE` dans `src/config.ts`.
-- **Règles d'écriture, chute, morale, mise en scène** : le prompt système dans `src/pipeline/story.ts`.
+- **Formats** (règles d'écriture, durée, style, ingrédients tirés au hasard) : `src/formats.ts`. **Mise en scène commune** : `STAGING` dans `src/pipeline/story.ts`. **Rotation de la semaine** : `planning.json` ou `DEFAULT_WEEK` dans `src/week.ts`.
+- **Style papier découpé** : `remotion/Cutout.tsx`.
 - **Personnages** (proportions, coiffures, émotions, gestes, objets) : `remotion/Character.tsx`.
 - **Caméra et cadrages** : `remotion/Scene.tsx`. **Inserts** : `remotion/Insert.tsx`. **Décors de secours** : `remotion/Backdrop.tsx`.
 - **Bruitages** : fichiers et crédits dans `assets/sfx/` (`manifest.json`), volumes dans `src/pipeline/timeline.ts`.
 - **Sous-titres** (taille, position, police) : `remotion/Caption.tsx`, et le découpage en morceaux dans `src/pipeline/timeline.ts`.
-- **Effets fantastiques** : `remotion/Fx.tsx`. **Ingrédients tirés au hasard** : listes `OBJECTS`, `RULES`, `THEMES` dans `src/pipeline/story.ts`.
+- **Effets fantastiques** : `remotion/Fx.tsx`.
 - **Voix locales** : fichiers de `assets/voices/`. **Voix ElevenLabs** : `ELEVENLABS_VOICE_ID` (choisis une voix française jeune et posée) et les `voice_settings` dans `src/pipeline/voice.ts`.
 - **Musique** : dépose des fichiers libres de droits dans `assets/music/`. Un fichier dont le nom contient un mot de l'ambiance choisie par Claude (ex. `piano-sombre.mp3`) est préféré.
 

@@ -7,6 +7,7 @@
   "scripts": {
     "generate": "tsx src/cli.ts",
     "demo": "tsx src/cli.ts --demo",
+    "week": "tsx src/week.ts",
     "studio": "remotion studio remotion/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts"

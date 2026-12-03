@@ -127,24 +127,35 @@ export const InsertShot = ({ shot }: { shot: TimelineShot }) => {
         </div>
       );
       break;
-    default:
-      // screen
+    default: {
+      // screen : grand écran de borne, d'ordinateur ou de télé. Rouge quand le message est un refus ou une erreur.
+      const alert = /refus|erreur|error|non reconnu|alerte|interdit|denied|bloqu|échec|echec|invalide/i.test(`${ins.title} ${ins.text}`);
+      const bg = alert ? "#b3122a" : "#0f2a4a";
+      const fg = alert ? "#fff" : "#7fe3ff";
+      const blinkOn = Math.floor(t * 2.5) % 2 === 0;
       body = (
-        <div style={{ width: 900, background: "#1c1c1c", border: `10px solid ${INK}`, borderRadius: 24, padding: 22, boxShadow: "0 30px 60px rgba(0,0,0,.5)" }}>
-          <div style={{ background: "#fff", borderRadius: 10, overflow: "hidden", fontFamily: BODY }}>
-            <div style={{ background: "#e8e8e8", padding: "16px 24px", fontSize: 36, fontWeight: 800 }}>{ins.title}</div>
-            <div style={{ display: "flex", gap: 26, padding: 34, alignItems: "flex-start" }}>
-              {portrait ? <Portrait look={portrait} size={260} /> : null}
-              <div style={{ fontSize: 50, fontWeight: 700, lineHeight: 1.25, color: "#111" }}>{typed}</div>
+        <div style={{ width: 960, background: "#1c1c1c", border: `12px solid ${INK}`, borderRadius: 34, padding: 26, boxShadow: "0 30px 60px rgba(0,0,0,.5)" }}>
+          <div style={{ background: bg, borderRadius: 16, overflow: "hidden", fontFamily: BODY, position: "relative", minHeight: 760 }}>
+            <div style={{ background: "rgba(0,0,0,.28)", padding: "20px 30px", fontSize: 40, fontWeight: 800, color: fg, display: "flex", justifyContent: "space-between" }}>
+              <span>{ins.title}</span>
+              <span style={{ opacity: alert && !blinkOn ? 0.2 : 1 }}>{alert ? "⚠" : "●"}</span>
             </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 30, padding: "60px 50px", textAlign: "center" }}>
+              {portrait ? <Portrait look={portrait} size={300} /> : null}
+              <div style={{ fontFamily: "Consolas, 'Courier New', monospace", fontSize: 76, fontWeight: 800, lineHeight: 1.2, color: fg, textShadow: `0 0 18px ${fg}88` }}>{typed}</div>
+            </div>
+            {Array.from({ length: 40 }, (_, i) => (
+              <div key={i} style={{ position: "absolute", left: 0, right: 0, top: i * 22, height: 6, background: "rgba(0,0,0,.14)" }} />
+            ))}
           </div>
         </div>
       );
+    }
   }
 
   return (
     <AbsoluteFill style={{ background: GROUNDS[ins.kind] ?? GROUNDS.letter, alignItems: "center", justifyContent: "flex-start", overflow: "hidden" }}>
-      <div style={{ marginTop: 200, transform: `scale(${scale}) rotate(${rot}deg)`, transformOrigin: "50% 30%" }}>{body}</div>
+      <div style={{ marginTop: ins.kind === "screen" ? 230 : 200, transform: `scale(${scale}) rotate(${rot}deg)`, transformOrigin: "50% 30%" }}>{body}</div>
     </AbsoluteFill>
   );
 };

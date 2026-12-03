@@ -1,3 +1,4 @@
+import { Machine } from "./Machine";
 import type { ReactElement } from "react";
 import type { Action, Emotion, Look, Prop } from "../src/types";
 
@@ -114,6 +115,7 @@ function armsFor(action: Action, emotion: Emotion, t: number, walking: boolean):
 }
 
 export const Character = (p: CharacterPose) => {
+  if (p.look.body === "machine") return <Machine {...p} />;
   const { look, emotion, action, t, seed } = p;
   const skin = look.skin;
   const blush = "#f08a8a";
@@ -247,7 +249,7 @@ export const Character = (p: CharacterPose) => {
 
   const outline = (d: string, color: string, w: number, key: string) => (
     <g key={key}>
-      <path d={d} stroke={INK} strokeWidth={w + 9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path className="limb-ink" d={d} stroke={INK} strokeWidth={w + 9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <path d={d} stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </g>
   );
@@ -457,6 +459,18 @@ const PropItem = ({ prop, x, y, t }: { prop: Prop; x: number; y: number; t: numb
         <g transform={`translate(${x} ${y}) rotate(-8)`}>
           <rect x="-18" y="-58" width="36" height="66" rx="8" fill="#222" {...s} />
           <rect x="-12" y="-50" width="24" height="48" rx="3" fill="#8fd0ff" />
+        </g>
+      );
+    case "radio":
+      // Talkie-walkie : boîtier, antenne, grille de haut-parleur, voyant qui clignote.
+      return (
+        <g transform={`translate(${x} ${y}) rotate(-6)`}>
+          <rect x="6" y="-104" width="9" height="46" rx="4" fill="#222" {...s} />
+          <rect x="-20" y="-64" width="40" height="78" rx="9" fill="#2f3a2f" {...s} />
+          {[0, 1, 2].map((i) => (
+            <rect key={i} x="-12" y={-50 + i * 10} width="24" height="4" rx="2" fill="#111" />
+          ))}
+          <circle cx="11" cy="-56" r="4" fill={Math.floor(t * 3) % 2 ? "#ff4d4d" : "#5a1a1a"} />
         </g>
       );
     case "letter":

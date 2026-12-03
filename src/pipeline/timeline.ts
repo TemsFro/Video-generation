@@ -57,7 +57,8 @@ export function voiceSpans(words: WordTiming[], fps: number): [number, number][]
 }
 
 /**
- * Remet le plan d'aplomb avant le rendu : personnages et lieux inconnus retirés, orateur absent du plan ignoré.
+ * Remet le plan d'aplomb avant le rendu : personnages, orateurs et lieux inconnus retirés. Un orateur hors champ
+ * (insert, personnage absent du plan) est gardé : sa voix dit la réplique, seule sa bouche ne bouge pas.
  * Un modèle de langage se trompe parfois d'identifiant ; mieux vaut un plan un peu moins riche qu'un rendu cassé.
  */
 export function sanitizePlan(plan: StoryPlan): StoryPlan {
@@ -67,7 +68,7 @@ export function sanitizePlan(plan: StoryPlan): StoryPlan {
     ...plan,
     shots: plan.shots.map((shot) => {
       const cast = shot.insert ? [] : shot.cast.filter((c) => chars.has(c.id)).slice(0, 3);
-      const speaker = shot.speaker_id && cast.some((c) => c.id === shot.speaker_id) ? shot.speaker_id : null;
+      const speaker = shot.speaker_id && chars.has(shot.speaker_id) ? shot.speaker_id : null;
       const insert = shot.insert ? { ...shot.insert, photo_of: shot.insert.photo_of && chars.has(shot.insert.photo_of) ? shot.insert.photo_of : null } : null;
       return {
         ...shot,
@@ -91,6 +92,7 @@ export function buildTimeline(opts: {
   music: string | null;
   /** Fichier (relatif au dossier du run) de chaque bruitage disponible. */
   sfxFiles?: Partial<Record<Sfx, { file: string; lead: number }>>;
+  style?: "cartoon" | "cutout";
 }): VideoProps {
   const plan = sanitizePlan(opts.plan);
   const { words, fps } = opts;
@@ -138,12 +140,20 @@ export function buildTimeline(opts: {
     };
   });
 
+  // Accroche à l'écran : du début jusqu'à la fin de sa lecture (au moins 2,2 s), pour ceux qui regardent sans le son.
+  const hookWords = countWords(plan.hook ?? "");
+  const hookEnd = hookWords && words[hookWords - 1] ? words[hookWords - 1].end + 0.35 : 0;
+  const hook = plan.hook?.trim() && hookWords <= 16 ? { text: plan.hook.trim().replace(/^[«"“\s]+|[»"”\s]+$/g, ""), until: toFrame(Math.max(2.2, hookEnd)) } : null;
+
   const raw = chunkWords(words);
-  const captions: CaptionChunk[] = raw.map((c, i) => {
-    const from = toFrame(c.start);
-    const to = i + 1 < raw.length ? toFrame(raw[i + 1].start) : total;
-    return { text: c.text, from, durationInFrames: Math.max(1, to - from) };
-  });
+  const captions: CaptionChunk[] = raw
+    .map((c, i) => {
+      const from = toFrame(c.start);
+      const to = i + 1 < raw.length ? toFrame(raw[i + 1].start) : total;
+      return { text: c.text, from, durationInFrames: Math.max(1, to - from) };
+    })
+    // Pendant l'accroche, le titre suffit : pas de sous-titre en double.
+    .filter((c) => !hook || c.from >= hook.until - 2);
 
   const sfx: SfxCue[] = [];
   plan.shots.forEach((shot, i) => {
@@ -152,7 +162,20 @@ export function buildTimeline(opts: {
     if (f) sfx.push({ file: f.file, from: Math.max(0, starts[i] - 1 - toFrame(f.lead)), volume: SFX_VOLUME[shot.sfx] ?? 0.6 });
   });
 
+  // Musique coupée : de chaque plan en « stop » jusqu'au prochain plan en « play ».
+  const musicMutes: [number, number][] = [];
+  plan.shots.forEach((shot, i) => {
+    if (shot.music !== "stop" || plan.shots[i - 1]?.music === "stop") return;
+    let j = i;
+    while (j + 1 < plan.shots.length && plan.shots[j + 1].music === "stop") j++;
+    musicMutes.push([starts[i], j + 1 < starts.length ? starts[j + 1] : total]);
+  });
+
   return {
+    style: opts.style ?? (plan.style === "cutout" ? "cutout" : "cartoon"),
+    keywords: plan.keywords ?? [],
+    hook,
+    musicMutes,
     fps,
     width: opts.width,
     height: opts.height,
@@ -170,6 +193,8 @@ export function buildTimeline(opts: {
 /** Niveau de chaque bruitage sous la voix : les gros impacts plus forts, les petits clics discrets. */
 const SFX_VOLUME: Partial<Record<Sfx, number>> = {
   impact: 0.8,
+  scratch: 0.75,
+  beep: 0.45,
   magic: 0.7,
   riser: 0.55,
   whoosh: 0.5,

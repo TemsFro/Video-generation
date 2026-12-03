@@ -15,7 +15,7 @@ const KEYWORDS: [Kind, RegExp][] = [
   ["kitchen", /kitchen|cuisine|dining/i],
   ["living", /living|salon|sofa|couch|lounge/i],
   ["school", /school|class|école|ecole|blackboard/i],
-  ["shop", /shop|store|grocer|bakery|épicerie|magasin|boulangerie|pharmac|café|cafe/i],
+  ["shop", /shop|store|grocer|bakery|épicerie|magasin|boulangerie|pharmac|café|cafe|supermarket|supermarché|market|checkout|cashier|caisse|aisle|mall/i],
   ["street", /street|rue|road|outside|exterior|sidewalk|bus|station|town|village|square|parking|door step|doorstep|porch|façade|building/i],
   ["hallway", /hall|corridor|couloir|entrance|stair|landing/i],
   ["office", /office|bureau|desk|police|hospital|clinic|notary|bank|mairie/i],
